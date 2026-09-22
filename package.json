@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "omniloop",
   "version": "1.0.0",
   "description": "Autonomous AI-Driven Supply Chain & E-Commerce Fulfillment Hub with Human-in-the-Loop & Predictive Logistics",
@@ -21,7 +21,7 @@
     "procurement",
     "graduation-project"
   ],
-  "author": "Ahmed Hamed <https://github.com/ah5735776-tech>",
+  "author": "Ahmed Hamed <https://github.com/el-shrabasy>",
   "license": "MIT",
   "dependencies": {
     "dotenv": "^16.4.5",

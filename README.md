@@ -1,4 +1,4 @@
-﻿# 🌐 OmniLoop: Autonomous AI-Driven Supply Chain & E-Commerce Fulfillment Hub
+# ?? OmniLoop: Autonomous AI-Driven Supply Chain & E-Commerce Fulfillment Hub
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -11,7 +11,7 @@
 
 ---
 
-## 📌 Table of Contents
+## ?? Table of Contents
 1. [Executive Summary](#-executive-summary)
 2. [Problem Statement & Proposed Solutions](#-problem-statement--proposed-solutions)
 3. [End-to-End Operational Lifecycle: Medical Scrubs Case Study](#-end-to-end-operational-lifecycle-medical-scrubs-case-study)
@@ -25,7 +25,7 @@
 
 ---
 
-## 🎯 Executive Summary
+## ?? Executive Summary
 
 In traditional e-commerce and retail supply chains, operations are crippled by siloed systems:
 - Storefront orders rarely communicate seamlessly with dynamic inventory.
@@ -35,17 +35,17 @@ In traditional e-commerce and retail supply chains, operations are crippled by s
 
 **OmniLoop** solves this through a unified, event-driven intelligence layer that:
 - **Reduces human intervention by ~90%** across routine fulfillment steps.
-- **Provides real-time 360° visibility** into live order statuses, active delivery zones, and real-time net margins.
+- **Provides real-time 360� visibility** into live order statuses, active delivery zones, and real-time net margins.
 - **Guarantees operational reliability** by routing ambiguous or anomalous edge cases directly to human support teams with complete audit context.
 
 ---
 
-## ⚡ Problem Statement & Proposed Solutions
+## ? Problem Statement & Proposed Solutions
 
 | # | Critical Pain Point | Impact | OmniLoop Proposed Solution |
 |---|---|---|---|
 | **1** | **Fake & Spam Orders** | Substantial shipping losses, wasted packaging, and dead stock in transit. | **Smart Multi-Channel AI Confirmation Agent:** Immediate conversational verification (Voice/Chat) confirming item, size, variant, and geo-address before warehouse packaging. |
-| **2** | **Customer Unavailability at Delivery** | Skyrocketing return rates (RTO) because customers are away when couriers arrive. | **Dynamic Geofenced Early Warning System:** Route segmented into sequential zones. Proactive SMS/Telegram alerts fire when the courier enters the customer's delivery quadrant (2–3 stops away). |
+| **2** | **Customer Unavailability at Delivery** | Skyrocketing return rates (RTO) because customers are away when couriers arrive. | **Dynamic Geofenced Early Warning System:** Route segmented into sequential zones. Proactive SMS/Telegram alerts fire when the courier enters the customer's delivery quadrant (2�3 stops away). |
 | **3** | **Siloed Sales, 3PL & Manufacturing** | Misaligned records, overselling, and inventory reconciliation delays. | **Real-Time Distributed Event Synchronization:** Instant bi-directional webhooks connect storefront checkout, 3PL dispatch APIs, and factory inventory pools. |
 | **4** | **Stockouts of Best-Selling SKUs** | Lost revenue and missed advertising momentum on top-performing products. | **Autonomous Predictive Procurement Agent:** Continuous monitoring of sales velocity by SKU variant (e.g., color, size); automatically drafts or issues Factory Purchase Orders (POs) prior to threshold breach. |
 | **5** | **AI Hallucinations & Complex Exceptions** | Customer frustration and broken workflows during ambiguous customer inquiries. | **Human-in-the-Loop (HITL) Protocol:** 90% full automation; anomalous sentiment, address conflicts, or low-confidence intents immediately escalate to a designated Telegram ops room with full transcript context. |
@@ -53,7 +53,7 @@ In traditional e-commerce and retail supply chains, operations are crippled by s
 
 ---
 
-## 🩺 End-to-End Operational Lifecycle: Medical Scrubs Case Study
+## ?? End-to-End Operational Lifecycle: Medical Scrubs Case Study
 
 The following workflow exemplifies OmniLoop processing an order for a high-demand apparel item (e.g., **Medical Scrub Set - Navy Blue / Size L**):
 
@@ -115,48 +115,48 @@ sequenceDiagram
 
 ---
 
-## 🏛 System Architecture
+## ?? System Architecture
 
 OmniLoop is constructed around an **Event-Driven Architecture (EDA)** with strict modular decoupling:
 
 ```
-                               ┌────────────────────────────────┐
-                               │     Storefronts & Channels     │
-                               │  Shopify | WooCommerce | Web   │
-                               └───────────────┬────────────────┘
-                                               │ (Webhook / REST)
-                                               ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                    OMNILOOP ENGINE                                     │
-│                                                                                        │
-│   ┌─────────────────────┐      ┌─────────────────────┐      ┌──────────────────────┐   │
-│   │   Customer Scoring  │◄────►│  Verification Agent │◄────►│  Human-in-the-Loop   │   │
-│   │    & Fraud Filter   │      │    (Voice / Chat)   │      │    (Telegram Ops)    │   │
-│   └──────────┬──────────┘      └──────────┬──────────┘      └──────────┬───────────┘   │
-│              │                            │                            │               │
-│              └────────────────────────────┼────────────────────────────┘               │
-│                                           │                                            │
-│   ┌─────────────────────┐      ┌──────────▼──────────┐      ┌──────────────────────┐   │
-│   │ Courier Zone Engine │◄────►│ 3PL Dispatch Router │◄────►│ Autonomous Inventory │   │
-│   │ & Proactive Alerts  │      │   & Waybill Hub     │      │  & Factory Restock   │   │
-│   └─────────────────────┘      └─────────────────────┘      └──────────┬───────────┘   │
-│                                                                        │               │
-│   ┌──────────────────────────────────────────────────────────────┐     │               │
-│   │       Real-Time Financial & Net Margin Analytics Engine      │◄────┘               │
-│   └──────────────────────────────────────────────────────────────┘                     │
-└───────────────────────────────────────────────┬────────────────────────────────────────┘
-                                                │
-                 ┌──────────────────────────────┴──────────────────────────────┐
-                 ▼                                                             ▼
-  ┌─────────────────────────────┐                               ┌─────────────────────────────┐
-  │   PostgreSQL / Supabase     │                               │ Google Sheets Fast Connector│
-  │   (Production Relational)   │                               │    (Micro-SMB & Quick MVP)  │
-  └─────────────────────────────┘                               └─────────────────────────────┘
+                               +--------------------------------+
+                               �     Storefronts & Channels     �
+                               �  Shopify | WooCommerce | Web   �
+                               +--------------------------------+
+                                               � (Webhook / REST)
+                                               ?
++----------------------------------------------------------------------------------------+
+�                                    OMNILOOP ENGINE                                     �
+�                                                                                        �
+�   +---------------------+      +---------------------+      +----------------------+   �
+�   �   Customer Scoring  �?----?�  Verification Agent �?----?�  Human-in-the-Loop   �   �
+�   �    & Fraud Filter   �      �    (Voice / Chat)   �      �    (Telegram Ops)    �   �
+�   +---------------------+      +---------------------+      +----------------------+   �
+�              �                            �                            �               �
+�              +----------------------------+----------------------------+               �
+�                                           �                                            �
+�   +---------------------+      +----------?----------+      +----------------------+   �
+�   � Courier Zone Engine �?----?� 3PL Dispatch Router �?----?� Autonomous Inventory �   �
+�   � & Proactive Alerts  �      �   & Waybill Hub     �      �  & Factory Restock   �   �
+�   +---------------------+      +---------------------+      +----------------------+   �
+�                                                                        �               �
+�   +--------------------------------------------------------------+     �               �
+�   �       Real-Time Financial & Net Margin Analytics Engine      �?----+               �
+�   +--------------------------------------------------------------+                     �
++----------------------------------------------------------------------------------------+
+                                                �
+                 +-------------------------------------------------------------+
+                 ?                                                             ?
+  +-----------------------------+                               +-----------------------------+
+  �   PostgreSQL / Supabase     �                               � Google Sheets Fast Connector�
+  �   (Production Relational)   �                               �    (Micro-SMB & Quick MVP)  �
+  +-----------------------------+                               +-----------------------------+
 ```
 
 ---
 
-## 🧩 Core Functional Modules
+## ?? Core Functional Modules
 
 ### 1. Customer Scoring & Fraud Mitigation Engine
 - Calculates a dynamic reliability index (0 to 100) based on:
@@ -194,7 +194,7 @@ OmniLoop is constructed around an **Event-Driven Architecture (EDA)** with stric
 
 ---
 
-## 🗄 Database Schema & Entity Model
+## ?? Database Schema & Entity Model
 
 The core relational schema is designed for high-concurrency PostgreSQL / Supabase installations:
 
@@ -260,7 +260,7 @@ CREATE TABLE hitl_tickets (
 
 ---
 
-## 🔒 Security & Enterprise Governance
+## ?? Security & Enterprise Governance
 
 - **Data In-Transit & At-Rest:** Strictly encrypted via **TLS 1.3 / HTTPS** and **AES-256**.
 - **Webhook Integrity:** HMAC-SHA256 digital signature validation on all incoming orders and courier payloads.
@@ -269,11 +269,11 @@ CREATE TABLE hitl_tickets (
 
 ---
 
-## 💼 Cost-Benefit Analysis (B2B Value Proposition)
+## ?? Cost-Benefit Analysis (B2B Value Proposition)
 
 ### For Startups & Growing SMBs:
 - **Zero Heavy Overhead:** Replaces full-time customer confirmation phone agents with an autonomous 24/7 AI agent.
-- **Drastic RTO Reduction:** Eliminates 30%–50% of return shipping expenses by filtering bad addresses and uncommitted buyers before packaging.
+- **Drastic RTO Reduction:** Eliminates 30%�50% of return shipping expenses by filtering bad addresses and uncommitted buyers before packaging.
 - **Rapid Time-to-Value:** Native support for Google Sheets ensures non-technical founders can deploy in hours.
 
 ### For Large Enterprises:
@@ -283,7 +283,7 @@ CREATE TABLE hitl_tickets (
 
 ---
 
-## 📅 Project Roadmap & Delivery Milestones
+## ?? Project Roadmap & Delivery Milestones
 
 - **Phase 1 (Target Delivery: December 1, 2026):**
   - [x] Architectural Specification & Data Modeling.
@@ -304,7 +304,7 @@ CREATE TABLE hitl_tickets (
 
 ---
 
-## 🚀 Local Development & Quick Start
+## ?? Local Development & Quick Start
 
 ### Prerequisites
 - **Node.js**: v20.x or higher
@@ -314,7 +314,7 @@ CREATE TABLE hitl_tickets (
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/ah5735776-tech/OmniLoop.git
+git clone https://github.com/el-shrabasy/OmniLoop.git
 cd OmniLoop
 ```
 
@@ -342,8 +342,8 @@ npm run dev
 
 ---
 
-## 👥 Authors & Academic Attribution
-- **Project Name:** OmniLoop — AI-Driven Supply Chain & Fulfillment Hub
+## ?? Authors & Academic Attribution
+- **Project Name:** OmniLoop � AI-Driven Supply Chain & Fulfillment Hub
 - **Academic Context:** Senior Graduation Project Proposal (AI & Autonomous Systems Engineering)
-- **Author:** Ahmed Hamed ([@ah5735776-tech](https://github.com/ah5735776-tech))
+- **Author:** Ahmed Hamed ([@el-shrabasy](https://github.com/el-shrabasy))
 - **License:** Distributed under the [MIT License](LICENSE).
