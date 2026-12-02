@@ -347,3 +347,17 @@ npm run dev
 - **Academic Context:** Senior Graduation Project Proposal (AI & Autonomous Systems Engineering)
 - **Author:** Ahmed Hamed ([@el-shrabasy](https://github.com/el-shrabasy))
 - **License:** Distributed under the [MIT License](LICENSE).
+
+## Return Operations
+
+Return requests, warehouse inspection, saleable stock restoration and manual refund confirmation are available in both the API and the n8n export. See [Return workflow setup, API examples and retry recovery](docs/RETURN_WORKFLOW.md). Regenerate the embedded shared logic with `npm run workflow:returns`.
+
+## Staff returns portal
+
+The [private hosted portal](https://omniloop-staff-returns.totalbasin1.chatgpt.site) lets staff request returns, record warehouse receipt, and confirm externally paid refunds. Each submission triggers authenticated n8n `POST /webhook/returns`; spreadsheet edits do not trigger it.
+
+- [Portal source, setup and current limitations](apps/returns-portal/README.md)
+- [Isolated n8n workflow export](apps/returns-portal/workflows/omniloop-staff-returns-v1.json)
+- [Return lifecycle and ledger](docs/RETURN_WORKFLOW.md)
+
+Google Sheets OAuth must be reconnected before live submissions. The hosted portal still depends on Docker n8n and its temporary scoped HTTPS bridge on the owner's Mac.

@@ -1,0 +1,8 @@
+work/
+node_modules/
+.dev.vars
+.env*
+!.env.example
+dist/
+.DS_Store
+evidence/

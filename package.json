@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "vitest run",
-    "lint": "eslint src/ --ext .ts"
+    "lint": "eslint src/ --ext .ts",
+    "workflow:returns": "node scripts/generate-return-workflow.mjs"
   },
   "keywords": [
     "supply-chain",

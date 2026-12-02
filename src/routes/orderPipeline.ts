@@ -1,4 +1,7 @@
-﻿import { Router, Request, Response } from 'express';
+import { orderInput } from './orderInput.js';
+import { randomUUID } from 'node:crypto';
+import { createReturnRouter } from './returns.js';
+import { Router, Request, Response } from 'express';
 import { customerScoring } from '../services/scoring/customerScoring.js';
 import { confirmationAgent } from '../services/confirmation/confirmationAgent.js';
 import { carrierDispatch } from '../services/dispatch/carrierDispatch.js';
@@ -14,6 +17,7 @@ export const orderRouter = Router();
 // In-memory state for demonstration / quick local testing
 const activeOrders = new Map<string, Order>();
 const inventoryStore = new Map<string, InventoryItem>();
+orderRouter.use(createReturnRouter(activeOrders, inventoryStore));
 
 // Seed sample medical uniform SKU (as detailed in graduation project proposal)
 inventoryStore.set('SCRUB-NAVY-L', {
@@ -33,19 +37,16 @@ inventoryStore.set('SCRUB-NAVY-L', {
  * 1. Order Ingestion & Customer Scoring Endpoint
  */
 orderRouter.post('/orders', (req: Request, res: Response) => {
-  const { customer, items, shippingFee = 10, adSpendAllocated = 8, targetZone = 'Zone-3' } = req.body;
-
-  if (!customer || !items || !Array.isArray(items)) {
-    return res.status(400).json({ error: 'Invalid payload: customer and items array required.' });
-  }
-
+  const parsed = orderInput.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  const { customer, items, shippingFee, adSpendAllocated, targetZone } = parsed.data;
   const scoringResult = customerScoring.evaluateCustomer(customer);
-  const totalRevenue = items.reduce((acc: number, item: any) => acc + (item.unitPrice * item.quantity), 0);
-  const cogsTotal = items.reduce((acc: number, item: any) => acc + (item.cogsUnit * item.quantity), 0);
+  const totalRevenue = Math.round(items.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0) * 100) / 100;
+  const cogsTotal = Math.round(items.reduce((acc, item) => acc + item.cogsUnit * item.quantity, 0) * 100) / 100;
   const orderNumber = `ORD-${Date.now().toString().slice(-5)}`;
 
   const order: Order = {
-    id: `ord_${Date.now()}`,
+    id: `ord_${randomUUID()}`,
     orderNumber,
     customer,
     items,
@@ -77,6 +78,8 @@ orderRouter.post('/orders', (req: Request, res: Response) => {
 orderRouter.post('/orders/:id/confirm', async (req: Request, res: Response) => {
   const order = activeOrders.get(req.params.id);
   if (!order) return res.status(404).json({ error: 'Order not found.' });
+
+  if (order.status !== 'PENDING_VERIFICATION') return res.status(409).json({ error: 'Order is no longer awaiting confirmation.' });
 
   const { customerMessage = 'Yes, confirmed!', channel = 'WHATSAPP' } = req.body;
   const result = await confirmationAgent.processCustomerResponse(order, customerMessage, channel);
@@ -134,6 +137,8 @@ orderRouter.post('/orders/:id/zone-update', (req: Request, res: Response) => {
   const order = activeOrders.get(req.params.id);
   if (!order) return res.status(404).json({ error: 'Order not found.' });
 
+  if (!['DISPATCHED', 'IN_TRANSIT'].includes(order.status)) return res.status(409).json({ error: 'Order is not in delivery transit.' });
+
   const { newZone, waypointNumber } = req.body;
   const zoneResult = zoneTracker.updateCourierZone(order, newZone, Number(waypointNumber));
 
@@ -150,11 +155,13 @@ orderRouter.post('/orders/:id/feedback', (req: Request, res: Response) => {
   const order = activeOrders.get(req.params.id);
   if (!order) return res.status(404).json({ error: 'Order not found.' });
 
+  if (!['DISPATCHED', 'IN_TRANSIT', 'DELIVERED'].includes(order.status)) return res.status(409).json({ error: 'Feedback requires a delivered or active delivery order.' });
+
   const { rating, feedbackText } = req.body;
   const routedFeedback = feedbackRouter.routeFeedback(order.id, Number(rating), feedbackText);
 
+  if (order.status !== 'DELIVERED') order.customer.successfulDeliveries += 1;
   order.status = 'DELIVERED';
-  order.customer.successfulDeliveries += 1;
   order.updatedAt = new Date();
 
   return res.json({ order, feedback: routedFeedback });

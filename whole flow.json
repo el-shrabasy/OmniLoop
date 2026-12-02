@@ -1360,6 +1360,12 @@
               "name": "variant_id",
               "value": "={{ String($json.line_items.variant_id) }}",
               "type": "string"
+            },
+            {
+              "id": "rt-line-item-id",
+              "name": "line_item_id",
+              "value": "={{ String($json.line_items.id) }}",
+              "type": "string"
             }
           ]
         },
@@ -1406,7 +1412,9 @@
             "Subtotal": "={{ $json.Subtotal }}",
             "Total_Amount": "={{ $json.Total_Amount }}",
             "Notes": "={{ $json.Notes }}",
-            "Order_Status": "={{ $json.Order_Status }}"
+            "Order_Status": "={{ $json.Order_Status }}",
+            "variant_id": "={{ $json.variant_id }}",
+            "line_item_id": "={{ $json.line_item_id }}"
           },
           "schema": [
             {
@@ -1538,6 +1546,24 @@
             {
               "id": "Order_Status",
               "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "variant_id",
+              "displayName": "variant_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "line_item_id",
+              "displayName": "line_item_id",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -2188,7 +2214,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// البيانات جاية جاهزة من الـ adapter (شكل موحّد لكل شركات الشحن)\nconst d = $json;\n\nconst name = d.customer_name || 'عميلنا العزيز';\nconst orderId = d.order_id || '';\nconst tracking = d.tracking_number || '';\nconst status = String(d.status || '').toLowerCase();\nconst where = d.location || d.zone || '';\n\nconst messages = {\n  picked_up: `أهلاً ${name} 👋\nطلبك رقم ${orderId} اتسلم لشركة الشحن وفي الطريق ليك.\nرقم التتبع: ${tracking}`,\n\n  in_transit: `أهلاً ${name}\nطلبك رقم ${orderId} في الطريق${where ? ' (حالياً في ' + where + ')' : ''}.\nرقم التتبع: ${tracking}`,\n\n  out_for_delivery: `أهلاً ${name} 🚚\nطلبك رقم ${orderId} خرج للتسليم النهاردة، من فضلك كون جاهز لاستلامه.`,\n\n  delivered: `أهلاً ${name} 🎉\nطلبك رقم ${orderId} اتسلم بنجاح. نتمنى المنتج يعجبك!`,\n\n  failed: `أهلاً ${name}\nحصلت مشكلة في تسليم طلبك رقم ${orderId}. هنتواصل معاك قريب لترتيب موعد جديد.`\n};\n\nreturn {\n  json: {\n    ...d,\n    customer_name: name,\n    status: status,\n    message:\n      messages[status] ||\n      `تحديث على طلبك رقم ${orderId}: ${status || 'حالة غير محددة'}`,\n    isDelivered: status === 'delivered',\n    // الـ out_for_delivery ليه رسالة مخصّصة لوحدها، فالإيميل العام ميتبعتش\n    skipGeneric: status === 'out_for_delivery'\n  }\n};"
+        "jsCode": "// البيانات جاية جاهزة من الـ adapter (شكل موحّد لكل شركات الشحن)\nconst d = $json;\n\nconst name = d.customer_name || 'عميلنا العزيز';\nconst orderId = d.order_id || '';\nconst tracking = d.tracking_number || '';\nconst status = String(d.status || '').toLowerCase();\nconst where = d.location || d.zone || '';\n\nconst messages = {\n  returned_to_origin: `أهلاً ${name}، طلبك رقم ${orderId} رجع للمتجر. فريقنا هيراجع الاستلام والفحص.`,\n  returned_to_business: `أهلاً ${name}، شركة الشحن أكدت رجوع الطلب ${orderId} للمتجر. الاستلام والفحص قيد المراجعة.`,\n  returned_to_stock: `أهلاً ${name}، فيه تحديث مرتجع للطلب ${orderId}. فريقنا هيراجع التفاصيل.`,\n  return_in_transit: `أهلاً ${name}، الطلب ${orderId} في طريق الرجوع للمتجر.`,\n  picked_up: `أهلاً ${name} 👋\nطلبك رقم ${orderId} اتسلم لشركة الشحن وفي الطريق ليك.\nرقم التتبع: ${tracking}`,\n\n  in_transit: `أهلاً ${name}\nطلبك رقم ${orderId} في الطريق${where ? ' (حالياً في ' + where + ')' : ''}.\nرقم التتبع: ${tracking}`,\n\n  out_for_delivery: `أهلاً ${name} 🚚\nطلبك رقم ${orderId} خرج للتسليم النهاردة، من فضلك كون جاهز لاستلامه.`,\n\n  delivered: `أهلاً ${name} 🎉\nطلبك رقم ${orderId} اتسلم بنجاح. نتمنى المنتج يعجبك!`,\n\n  failed: `أهلاً ${name}\nحصلت مشكلة في تسليم طلبك رقم ${orderId}. هنتواصل معاك قريب لترتيب موعد جديد.`\n};\n\nreturn {\n  json: {\n    ...d,\n    customer_name: name,\n    status: status,\n    message:\n      messages[status] ||\n      `تحديث على طلبك رقم ${orderId}: ${status || 'حالة غير محددة'}`,\n    isDelivered: status === 'delivered',\n    // الـ out_for_delivery ليه رسالة مخصّصة لوحدها، فالإيميل العام ميتبعتش\n    skipGeneric: status === 'out_for_delivery'\n  }\n};"
       },
       "id": "a5b97fd1-7b89-4f4f-b1a5-25e94a46b2c7",
       "name": "Build Message",
@@ -2203,7 +2229,7 @@
       "parameters": {
         "resource": "messages-api",
         "instanceName": "AUTO",
-        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').first().json.phone || $('Get Order from Sheet').first().json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
         "messageText": "={{ $json.message }}",
         "options_message": {}
       },
@@ -2245,8 +2271,8 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Order_ID": "={{ $('Build Message').item.json.order_id }}",
-            "Order_Status": "={{ $('Build Message').item.json.status }}"
+            "Order_ID": "={{ $('Build Message').first().json.order_id }}",
+            "Order_Status": "={{ $('Build Message').first().json.status }}"
           },
           "matchingColumns": [
             "Order_ID"
@@ -2312,8 +2338,8 @@
       "parameters": {
         "resource": "messages-api",
         "instanceName": "AUTO",
-        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
-        "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }}،\n\nشكراً لتسوقك معانا! ممكن تقيّم تجربتك مع الطلب رقم {{ $('Build Message').item.json.order_id }}؟\nhttps://docs.google.com/forms/d/e/1FAIpQLScNfRMC7sNiNBbF4maJGv3mSxW3yP3G0CJuTjqG9cgdqd_rZQ/viewform",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').first().json.phone || $('Get Order from Sheet').first().json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "messageText": "=أهلاً {{ $('Build Message').first().json.customer_name }}،\n\nشكراً لتسوقك معانا! ممكن تقيّم تجربتك مع الطلب رقم {{ $('Build Message').first().json.order_id }}؟\nhttps://docs.google.com/forms/d/e/1FAIpQLScNfRMC7sNiNBbF4maJGv3mSxW3yP3G0CJuTjqG9cgdqd_rZQ/viewform",
         "options_message": {}
       },
       "id": "14a8cc5e-6a49-49c1-86c9-8f2b31cf757c",
@@ -2380,6 +2406,12 @@
               "name": "email",
               "value": "={{ $json.body.email }}",
               "type": "string"
+            },
+            {
+              "id": "rt-shipment-type",
+              "name": "shipment_type",
+              "value": "={{ $json.body.type || 'SEND' }}",
+              "type": "string"
             }
           ]
         },
@@ -2441,7 +2473,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// ===== جدول تحويل حالات Bosta =====\n// 10 و 20 مش في الجدول عن قصد: بيطلعوا null، فمفيش إشعار، وبيتسجّلوا في carrier_status\n// أي كود تاني مش موجود هنا بيتعامل بنفس الطريقة\nconst CODE_MAP = {\n  21: 'picked_up',        // Picked up\n  26: 'in_transit',\n  30: 'in_transit',       // In transit between hubs\n  41: 'out_for_delivery', // Out for delivery\n  45: 'delivered',        // ⚠️ مش مؤكد: جدول Bosta الرسمي بيقول 45 = Cleared from Customs\n  60: 'delivered',        // مؤكد من جدول Bosta الرسمي\n  46: 'failed',           // Returned to business\n  47: 'failed',           // Exception\n  48: 'failed',           // Terminated\n};\n\n// لو الحالة جت نص بدل رقم (الترتيب مهم: الأخص الأول)\nconst TEXT_MAP = [\n  ['out for delivery', 'out_for_delivery'],\n  ['undeliver', 'failed'],\n  ['return', 'failed'],\n  ['exception', 'failed'],\n  ['terminat', 'failed'],\n  ['cancel', 'failed'],\n  ['lost', 'failed'],\n  ['damage', 'failed'],\n  ['delivered', 'delivered'],\n  ['received at warehouse', 'picked_up'],\n  ['picked up', 'picked_up'],\n  ['in transit', 'in_transit'],\n];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\n// ===== تحويل الحالة =====\nlet raw = input.raw_status;\nif (raw && typeof raw === 'object') raw = raw.code ?? raw.value ?? '';\nconst rawStr = String(raw ?? '').trim();\n\nlet status = null;\nif (/^\\d+$/.test(rawStr)) {\n  status = CODE_MAP[Number(rawStr)] || null;\n} else if (rawStr) {\n  const text = rawStr.toLowerCase().replace(/[_-]/g, ' ');\n  const hit = TEXT_MAP.find(([needle]) => text.includes(needle));\n  status = hit ? hit[1] : null;\n}\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: 'bosta',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
+        "jsCode": "// ===== جدول تحويل حالات Bosta =====\n// 10 و 20 مش في الجدول عن قصد: بيطلعوا null، فمفيش إشعار، وبيتسجّلوا في carrier_status\n// أي كود تاني مش موجود هنا بيتعامل بنفس الطريقة\nconst CODE_MAP = {\n  21: 'picked_up',        // Picked up\n  26: 'in_transit',\n  30: 'in_transit',       // In transit between hubs\n  41: 'out_for_delivery', // Out for delivery\n  45: 'delivered', // Domestic SEND delivery\n  60: 'returned_to_stock', // Fulfillment return, never customer delivery\n  46: 'returned_to_business',           // Returned to business\n  47: 'failed',           // Exception\n  48: 'failed',           // Terminated\n};\n\n// لو الحالة جت نص بدل رقم (الترتيب مهم: الأخص الأول)\nconst TEXT_MAP = [\n  ['out for delivery', 'out_for_delivery'],\n  ['undeliver', 'failed'],\n  ['returned to business', 'returned_to_business'],\n  ['returned to origin', 'returned_to_origin'],\n  ['returned to stock', 'returned_to_stock'],\n  ['return', 'return_in_transit'],\n  ['exception', 'failed'],\n  ['terminat', 'failed'],\n  ['cancel', 'failed'],\n  ['lost', 'failed'],\n  ['damage', 'failed'],\n  ['delivered', 'delivered'],\n  ['received at warehouse', 'picked_up'],\n  ['picked up', 'picked_up'],\n  ['in transit', 'in_transit'],\n];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\n// ===== تحويل الحالة =====\nlet raw = input.raw_status;\nif (raw && typeof raw === 'object') raw = raw.code ?? raw.value ?? '';\nconst rawStr = String(raw ?? '').trim();\n\nlet status = null;\nif (/^\\d+$/.test(rawStr)) {\n  status = CODE_MAP[Number(rawStr)] || null;\n} else if (rawStr) {\n  const text = rawStr.toLowerCase().replace(/[_-]/g, ' ');\n  const hit = TEXT_MAP.find(([needle]) => text.includes(needle));\n  status = hit ? hit[1] : null;\n}\n\nconst isReturnShipment = ['RTO', 'CUSTOMER_RETURN_PICKUP', 'EXCHANGE'].includes(String(input.shipment_type || '').toUpperCase());\nif (isReturnShipment && ['picked_up', 'in_transit', 'out_for_delivery'].includes(status)) status = 'return_in_transit';\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: 'bosta',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || sheet.Order_Status || '').trim().toLowerCase(),\n  }\n};"
       },
       "id": "ce502f72-b989-42ad-bfd3-6ebaa2cdfe6d",
       "name": "Bosta Status Adapter",
@@ -2455,7 +2487,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// ===== الحالات الموحّدة المسموح بيها =====\nconst VALID = ['picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'failed'];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\nconst rawStr = String(input.raw_status ?? '').trim();\nconst normalized = rawStr.toLowerCase();\nconst status = VALID.includes(normalized) ? normalized : null;\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: String(sheet.carrier || '').trim().toLowerCase() || 'manual',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
+        "jsCode": "// ===== الحالات الموحّدة المسموح بيها =====\nconst VALID = ['picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'failed', 'returned_to_origin', 'returned_to_business', 'returned_to_stock', 'return_in_transit'];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\nconst rawStr = String(input.raw_status ?? '').trim();\nconst normalized = rawStr.toLowerCase();\nconst status = VALID.includes(normalized) ? normalized : null;\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: String(sheet.carrier || '').trim().toLowerCase() || 'manual',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || sheet.Order_Status || '').trim().toLowerCase(),\n  }\n};"
       },
       "id": "bbdb3488-eb16-4112-b21d-d9514a0fa245",
       "name": "Generic Status Adapter",
@@ -2549,7 +2581,7 @@
                 "conditions": [
                   {
                     "id": "rs-delivered",
-                    "leftValue": "={{ $('Build Message').item.json.status }}",
+                    "leftValue": "={{ $('Build Message').first().json.status }}",
                     "rightValue": "delivered",
                     "operator": {
                       "type": "string",
@@ -2573,7 +2605,7 @@
                 "conditions": [
                   {
                     "id": "rs-ofd",
-                    "leftValue": "={{ $('Build Message').item.json.status }}",
+                    "leftValue": "={{ $('Build Message').first().json.status }}",
                     "rightValue": "out_for_delivery",
                     "operator": {
                       "type": "string",
@@ -2603,8 +2635,8 @@
       "parameters": {
         "resource": "messages-api",
         "instanceName": "AUTO",
-        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
-        "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }} 🚚\n\nطلبك رقم {{ $('Build Message').item.json.order_id }} خرج مع المندوب وهيوصلك النهاردة.\nرقم التتبع: {{ $('Build Message').item.json.tracking_number }}",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').first().json.phone || $('Get Order from Sheet').first().json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "messageText": "=أهلاً {{ $('Build Message').first().json.customer_name }} 🚚\n\nطلبك رقم {{ $('Build Message').first().json.order_id }} خرج مع المندوب وهيوصلك النهاردة.\nرقم التتبع: {{ $('Build Message').first().json.tracking_number }}",
         "options_message": {}
       },
       "id": "434417cb-1035-4e85-81ed-b3810076c15c",
@@ -2694,6 +2726,12 @@
               "id": "nbw-email",
               "name": "email",
               "value": "",
+              "type": "string"
+            },
+            {
+              "id": "rt-shipment-type",
+              "name": "shipment_type",
+              "value": "={{ $json.body.type || 'SEND' }}",
               "type": "string"
             }
           ]
@@ -5018,6 +5056,1051 @@
         -410192,
         3840
       ]
+    },
+    {
+      "id": "rt-rt-returns-webhook",
+      "name": "RT: Returns Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -413568,
+        6500
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "returns",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "omniloop-returns-ops"
+    },
+    {
+      "id": "rt-rt-validate-input",
+      "name": "RT: Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -413328,
+        6500
+      ],
+      "parameters": {
+        "jsCode": "// This endpoint is for authenticated operations, after return eligibility approval.\ntry {\n  const body = $input.first().json.body;\n  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('A JSON object is required.');\n  const fields = {\n    request: ['action', 'order_id', 'returnId', 'kind', 'reason', 'items', 'returnShippingFee'],\n    receive: ['action', 'order_id', 'returnId', 'items'],\n    refund: ['action', 'order_id', 'returnId', 'reference']\n  };\n  const allowed = fields[body.action];\n  if (!allowed || Object.keys(body).some(key => !allowed.includes(key))) throw new Error('Invalid action or unexpected fields.');\n  if (typeof body.order_id !== 'string' || !body.order_id.trim() || typeof body.returnId !== 'string' || !body.returnId.trim()) throw new Error('order_id and returnId are required strings.');\n  if (body.order_id.length > 128 || body.returnId.length > 128) throw new Error('Identifiers are too long.');\n  if (body.action !== 'refund' && (!Array.isArray(body.items) || !body.items.length || body.items.length > 100)) throw new Error('Between 1 and 100 return items are required.');\n  if (body.action !== 'refund') {\n    const qtyKey = body.action === 'request' ? 'quantity' : 'restockQuantity';\n    for (const item of body.items) {\n      if (!item || typeof item.sku !== 'string' || !item.sku.trim() || Object.keys(item).some(k => !['sku', qtyKey].includes(k)) || !Number.isSafeInteger(item[qtyKey]) || item[qtyKey] < (body.action === 'request' ? 1 : 0)) throw new Error('Invalid SKU or quantity.');\n    }\n  }\n  if (body.action === 'request' && (!['RTO', 'CUSTOMER_RETURN'].includes(body.kind) || typeof body.reason !== 'string' || !body.reason.trim() || body.reason.length > 2000 || (body.returnShippingFee !== undefined && (typeof body.returnShippingFee !== 'number' || !Number.isFinite(body.returnShippingFee) || body.returnShippingFee < 0)))) throw new Error('Invalid return kind, reason or fee.');\n  if (body.action === 'refund' && (typeof body.reference !== 'string' || !body.reference.trim() || body.reference.length > 256)) throw new Error('A refund confirmation reference is required.');\n  return [{ json: { ...body, order_id: body.order_id.trim(), returnId: body.returnId.trim(), httpStatus: 200 } }];\n} catch (error) {\n  return [{ json: { httpStatus: 400, error: error.message } }];\n}\n"
+      }
+    },
+    {
+      "id": "rt-rt-valid-input-",
+      "name": "RT: Valid Input?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -413088,
+        6500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "RT: Valid Input?",
+              "leftValue": "={{ $json.httpStatus === 200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rt-rt-read-order",
+      "name": "RT: Read Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -412848,
+        6500
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Order",
+          "mode": "name"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order_ID",
+              "lookupValue": "={{ $json.order_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "rt-rt-read-ledger",
+      "name": "RT: Read Ledger",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -412608,
+        6500
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Returns",
+          "mode": "name"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "order_id",
+              "lookupValue": "={{ $('RT: Validate Input').first().json.order_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "rt-rt-read-inventory",
+      "name": "RT: Read Inventory",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -412368,
+        6500
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "rt-rt-prepare-return",
+      "name": "RT: Prepare Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -412128,
+        6500
+      ],
+      "parameters": {
+        "jsCode": "// Generated shared return service. Regenerate with npm run workflow:returns.\nclass ReturnWorkflowError extends Error {\n    statusCode;\n    constructor(message, statusCode = 400) {\n        super(message);\n        this.statusCode = statusCode;\n    }\n}\nconst fail = (message, status = 400) => { throw new ReturnWorkflowError(message, status); };\nconst money = (value) => Math.round((value + Number.EPSILON) * 100) / 100;\nconst ordered = (items) => [...items].sort((a, b) => a.sku.localeCompare(b.sku));\nclass ReturnWorkflowService {\n    request(order, input) {\n        if (!input.returnId?.trim() || !input.reason?.trim() || !['RTO', 'CUSTOMER_RETURN'].includes(input.kind))\n            fail('Return ID, kind and reason are required.');\n        if (!Number.isFinite(input.returnShippingFee) || input.returnShippingFee < 0 || money(input.returnShippingFee) !== input.returnShippingFee)\n            fail('Return shipping fee must be non-negative money with at most two decimal places.');\n        if (!Array.isArray(input.items) || !input.items.length)\n            fail('Return items are required.');\n        const items = ordered(input.items.map(({ sku, quantity }) => ({ sku, quantity })));\n        const seen = new Set();\n        for (const item of items) {\n            if (!item.sku?.trim() || seen.has(item.sku) || !Number.isSafeInteger(item.quantity) || item.quantity <= 0)\n                fail('Each SKU must appear once with a positive integer quantity.');\n            seen.add(item.sku);\n            const lines = order.items.filter(line => line.sku === item.sku);\n            const available = lines.reduce((sum, line) => sum + line.quantity, 0);\n            if (!lines.length || item.quantity > available)\n                fail(`Return quantity exceeds ordered quantity for ${item.sku}.`);\n            if (lines.some(line => line.unitPrice !== lines[0].unitPrice || line.cogsUnit !== lines[0].cogsUnit))\n                fail(`Ambiguous prices for repeated SKU ${item.sku}.`);\n        }\n        const request = { ...input, returnId: input.returnId.trim(), reason: input.reason.trim(), items };\n        const previous = order.returnRecord;\n        if (previous) {\n            const same = previous.returnId === request.returnId && previous.kind === request.kind && previous.reason === request.reason && previous.returnShippingFee === request.returnShippingFee && JSON.stringify(previous.items) === JSON.stringify(items);\n            if (!same)\n                fail('This order already has a different return.', 409);\n            return { returnRecord: previous, replayed: true };\n        }\n        if (input.kind === 'RTO') {\n            if (!['DISPATCHED', 'IN_TRANSIT'].includes(order.status))\n                fail('RTO requires a dispatched or in-transit order.', 409);\n            const quantities = new Map();\n            for (const line of order.items)\n                quantities.set(line.sku, (quantities.get(line.sku) || 0) + line.quantity);\n            if (items.length !== quantities.size || items.some(item => quantities.get(item.sku) !== item.quantity))\n                fail('RTO must include all ordered units.');\n        }\n        else if (order.status !== 'DELIVERED')\n            fail('Customer returns require a delivered order.', 409);\n        const returnRecord = { ...request, originalStatus: order.status, requestedAt: new Date().toISOString(), status: 'REQUESTED' };\n        order.returnRecord = returnRecord;\n        order.status = 'RETURN_REQUESTED';\n        order.updatedAt = new Date();\n        return { returnRecord, replayed: false };\n    }\n    receive(order, inventory, input) {\n        const record = order.returnRecord;\n        if (!record)\n            return fail('Request a return before receiving it.', 409);\n        if (!Array.isArray(input.items) || input.items.length !== record.items.length)\n            fail('Inspect every requested SKU exactly once.');\n        const items = ordered(input.items.map(({ sku, restockQuantity }) => ({ sku, restockQuantity })));\n        const seen = new Set();\n        for (const item of items) {\n            const requested = record.items.find(line => line.sku === item.sku);\n            if (!requested || seen.has(item.sku) || !Number.isSafeInteger(item.restockQuantity) || item.restockQuantity < 0 || item.restockQuantity > requested.quantity)\n                fail('Inspection must contain valid saleable quantities for every requested SKU.');\n            seen.add(item.sku);\n        }\n        if (record.status !== 'REQUESTED') {\n            if (JSON.stringify(record.inspection.items) !== JSON.stringify(items))\n                fail('Receipt already recorded with a different inspection.', 409);\n            return { returnRecord: record, inventoryUpdates: [], replayed: true };\n        }\n        const inventoryUpdates = [];\n        let recoveredCogs = 0;\n        let refundAmount = 0;\n        for (const item of items) {\n            const line = order.items.find(line => line.sku === item.sku);\n            const requested = record.items.find(line => line.sku === item.sku);\n            if (!line || !requested)\n                return fail('Missing ordered return item.');\n            recoveredCogs += item.restockQuantity * line.cogsUnit;\n            refundAmount += requested.quantity * line.unitPrice;\n            if (item.restockQuantity === 0)\n                continue;\n            const stock = inventory.get(item.sku);\n            if (!stock || !Number.isSafeInteger(stock.currentStock) || stock.currentStock < 0 || !Number.isSafeInteger(stock.currentStock + item.restockQuantity))\n                return fail(`Missing or invalid inventory for ${item.sku}; no stock was changed.`, 409);\n            inventoryUpdates.push({ sku: item.sku, previousStock: stock.currentStock, currentStock: stock.currentStock + item.restockQuantity });\n        }\n        const now = new Date().toISOString();\n        const receipt = { ...record, inspection: { items }, receivedAt: now, recoveredCogs: money(recoveredCogs), refundAmount: record.kind === 'RTO' ? 0 : money(refundAmount) };\n        const returnRecord = record.kind === 'RTO'\n            ? { ...receipt, status: 'CLOSED', refundReference: 'NOT_APPLICABLE_COD_RTO', closedAt: now }\n            : { ...receipt, status: 'RECEIVED' };\n        // All checks precede writes: the synchronous in-memory operation cannot partially apply.\n        for (const update of inventoryUpdates) {\n            const stock = inventory.get(update.sku);\n            if (stock)\n                stock.currentStock = update.currentStock;\n        }\n        order.returnRecord = returnRecord;\n        order.status = record.kind === 'RTO' ? 'RETURNED_TO_ORIGIN' : 'RETURNED';\n        order.rtoSunkCost = record.returnShippingFee;\n        if (record.kind === 'RTO')\n            order.customer.rtoCount += 1;\n        order.updatedAt = new Date();\n        return { returnRecord, inventoryUpdates, replayed: false };\n    }\n    confirmRefund(order, reference) {\n        if (typeof reference !== 'string' || !reference.trim())\n            fail('An external refund confirmation reference is required.');\n        reference = reference.trim();\n        const record = order.returnRecord;\n        if (!record || record.status === 'REQUESTED' || record.kind !== 'CUSTOMER_RETURN')\n            return fail('Receive and inspect a customer return before confirming its refund.', 409);\n        if (record.status === 'CLOSED') {\n            if (record.refundReference !== reference)\n                fail('Refund already confirmed with a different reference.', 409);\n            return { returnRecord: record, replayed: true };\n        }\n        const returnRecord = { ...record, status: 'CLOSED', refundReference: reference, closedAt: new Date().toISOString() };\n        order.returnRecord = returnRecord;\n        order.updatedAt = new Date();\n        return { returnRecord, replayed: false };\n    }\n}\nconst returnWorkflow = new ReturnWorkflowService();\n\n// The shared return state machine is injected above this adapter by generate-return-workflow.mjs.\ntry {\n  const cmd = $('RT: Validate Input').first().json;\n  const stable = value => JSON.stringify(value, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v);\n  const fingerprint = stable({ ...cmd, httpStatus: undefined });\n  const rows = $('RT: Read Order').all().map(i => i.json).filter(r => String(r.Order_ID) === cmd.order_id);\n  if (!rows.length) throw new ReturnWorkflowError('Order not found.', 404);\n  const rowNumbers = rows.map(row => Number(row.row_number));\n  if (rowNumbers.some(n => !Number.isSafeInteger(n) || n < 2) || new Set(rowNumbers).size !== rowNumbers.length) throw new ReturnWorkflowError('Order rows need unique row_number values.', 409);\n  const seenLines = new Set();\n  for (const row of rows) {\n    // Old sheet rows lack Shopify line IDs. Identical legacy lines need human reconciliation.\n    const key = row.line_item_id ? 'id:' + String(row.line_item_id) : JSON.stringify([\n      row.Order_Date || '', row.Product_ID || '', row.variant_id || '',\n      row.Product_Name, String(row.Size), row.Color || '', Number(row.Quantity), Number(row.Unit_Price)\n    ]);\n    if (seenLines.has(key)) throw new ReturnWorkflowError('Duplicate or ambiguous order line; reconcile the source order before returning it.', 409);\n    seenLines.add(key);\n  }\n  const ledgers = $('RT: Read Ledger').all().map(i => i.json).filter(r => String(r.order_id) === cmd.order_id);\n  if (ledgers.length > 1) throw new ReturnWorkflowError('Duplicate return ledger rows require reconciliation.', 409);\n  const saved = ledgers[0];\n  let previous;\n  if (saved) {\n    if (!['PREPARED', 'COMMITTED'].includes(saved.phase)) throw new ReturnWorkflowError('Unknown ledger phase.', 409);\n    try { previous = JSON.parse(saved.plan_json); } catch (_) { throw new ReturnWorkflowError('Invalid return ledger JSON; reconcile before retrying.', 409); }\n    if (previous.record.returnId !== cmd.returnId) throw new ReturnWorkflowError('Return ID does not match the existing return.', 409);\n  }\n  const rawInventory = $input.all().map(i => i.json).filter(r => r.variant_sku);\n  const inventory = new Map();\n  for (const row of rawInventory) {\n    const sku = String(row.variant_sku).trim();\n    if (inventory.has(sku)) throw new ReturnWorkflowError('Duplicate inventory SKU: ' + sku, 409);\n    const quantity = row.quantity === '' || row.quantity === null ? NaN : Number(row.quantity);\n    if (!Number.isSafeInteger(quantity) || quantity < 0) throw new ReturnWorkflowError('Invalid inventory quantity: ' + sku, 409);\n    inventory.set(sku, { sku, currentStock: quantity, reorderThreshold: Number(row.reorder_point || 0) });\n  }\n  if (saved?.phase === 'PREPARED') {\n    if (previous.fingerprint !== fingerprint) throw new ReturnWorkflowError('Finish the prepared command before submitting a different action.', 409);\n    if (stable(previous.orderRows) !== stable(rowNumbers)) throw new ReturnWorkflowError('Order rows moved; reconcile the prepared return.', 409);\n    for (const update of previous.inventoryUpdates) {\n      const current = inventory.get(update.sku)?.currentStock;\n      if (current !== update.previousStock && current !== update.currentStock) throw new ReturnWorkflowError('Inventory changed during interrupted return; reconcile ' + update.sku, 409);\n    }\n    return [{ json: { httpStatus: 200, plan: previous, replayed: true } }];\n  }\n  const canonicalStatus = value => {\n    const text = String(value || '').trim().toUpperCase().replace(/[ -]/g, '_');\n    return ({ SHIPPED: 'DISPATCHED', PICKED_UP: 'IN_TRANSIT', OUT_FOR_DELIVERY: 'IN_TRANSIT', FAILED: 'IN_TRANSIT' })[text] || text;\n  };\n  const statuses = new Set(rows.map(r => canonicalStatus(r.Order_Status)));\n  if (!previous && statuses.size !== 1) throw new ReturnWorkflowError('Order lines have inconsistent statuses.', 409);\n  const items = rows.map(row => {\n    let matches;\n    if (row.variant_id) matches = rawInventory.filter(r => String(r.variant_id) === String(row.variant_id));\n    else matches = rawInventory.filter(r => String(r.item_name).trim() === String(row.Product_Name).trim() && String(r.size).trim() === String(row.Size).trim() && (!row.Color || String(r.color).trim() === String(row.Color).trim()));\n    if (matches.length !== 1) throw new ReturnWorkflowError('Missing or ambiguous inventory variant for ' + row.Product_Name + ' / ' + row.Size, 409);\n    const quantity = Number(row.Quantity);\n    const unitPrice = row.Unit_Price === '' || row.Unit_Price == null ? NaN : Number(row.Unit_Price);\n    if (!Number.isSafeInteger(quantity) || quantity < 1 || !Number.isFinite(unitPrice) || unitPrice < 0) throw new ReturnWorkflowError('Invalid order quantity or unit price.', 409);\n    return { sku: String(matches[0].variant_sku).trim(), title: String(row.Product_Name), quantity, unitPrice, cogsUnit: 0 };\n  });\n  const order = {\n    id: cmd.order_id, orderNumber: cmd.order_id, items,\n    status: previous?.orderStatus || [...statuses][0], returnRecord: previous?.record,\n    customer: { rtoCount: 0 }, totalRevenue: items.reduce((s, i) => s + i.quantity * i.unitPrice, 0),\n    cogsTotal: 0, rtoSunkCost: 0, shippingFee: 0, packagingCost: 0, adSpendAllocated: 0\n  };\n  let result;\n  if (cmd.action === 'request') result = returnWorkflow.request(order, { returnId: cmd.returnId, kind: cmd.kind, reason: cmd.reason, items: cmd.items, returnShippingFee: cmd.returnShippingFee ?? 0 });\n  else if (cmd.action === 'receive') result = returnWorkflow.receive(order, inventory, { items: cmd.items });\n  else if (cmd.action === 'refund') result = returnWorkflow.confirmRefund(order, cmd.reference);\n  else throw new ReturnWorkflowError('Invalid action.');\n  const inventoryUpdates = (result.inventoryUpdates || []).map(update => ({ ...update, needs_restock: update.currentStock <= inventory.get(update.sku).reorderThreshold ? 'YES' : 'NO' }));\n  const plan = { fingerprint, order_id: cmd.order_id, action: cmd.action, record: result.returnRecord, orderStatus: order.status, inventoryUpdates, orderRows: rowNumbers };\n  return [{ json: { httpStatus: 200, plan, replayed: result.replayed } }];\n} catch (error) {\n  if (!(error instanceof ReturnWorkflowError)) throw error;\n  return [{ json: { httpStatus: error.statusCode, error: error.message } }];\n}\n"
+      }
+    },
+    {
+      "id": "rt-rt-valid-plan-",
+      "name": "RT: Valid Plan?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -411888,
+        6500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "RT: Valid Plan?",
+              "leftValue": "={{ $json.httpStatus === 200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rt-rt-save-prepared",
+      "name": "RT: Save Prepared",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -411648,
+        6500
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Returns",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.plan.order_id }}",
+            "return_id": "={{ $json.plan.record.returnId }}",
+            "kind": "={{ $json.plan.record.kind }}",
+            "return_status": "={{ $json.plan.record.status }}",
+            "phase": "PREPARED",
+            "plan_json": "={{ JSON.stringify($json.plan) }}",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "return_id",
+              "displayName": "return_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "return_status",
+              "displayName": "return_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phase",
+              "displayName": "phase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "plan_json",
+              "displayName": "plan_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "rt-rt-has-inventory-updates-",
+      "name": "RT: Has Inventory Updates?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -411408,
+        6500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "RT: Has Inventory Updates?",
+              "leftValue": "={{ $('RT: Prepare Return').first().json.plan.inventoryUpdates.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rt-rt-expand-inventory-updates",
+      "name": "RT: Expand Inventory Updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -411168,
+        6500
+      ],
+      "parameters": {
+        "jsCode": "return $('RT: Prepare Return').first().json.plan.inventoryUpdates.map(update => ({ json: update }));"
+      }
+    },
+    {
+      "id": "rt-rt-apply-inventory",
+      "name": "RT: Apply Inventory",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -410928,
+        6500
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "variant_sku": "={{ $json.sku }}",
+            "quantity": "={{ $json.currentStock }}",
+            "needs_restock": "={{ $json.needs_restock }}"
+          },
+          "matchingColumns": [
+            "variant_sku"
+          ],
+          "schema": [
+            {
+              "id": "variant_sku",
+              "displayName": "variant_sku",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "needs_restock",
+              "displayName": "needs_restock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "rt-rt-finish-return",
+      "name": "RT: Finish Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -410688,
+        6500
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: $('RT: Prepare Return').first().json }];"
+      }
+    },
+    {
+      "id": "rt-rt-save-committed",
+      "name": "RT: Save Committed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -410448,
+        6500
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Returns",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.plan.order_id }}",
+            "return_id": "={{ $json.plan.record.returnId }}",
+            "kind": "={{ $json.plan.record.kind }}",
+            "return_status": "={{ $json.plan.record.status }}",
+            "phase": "COMMITTED",
+            "plan_json": "={{ JSON.stringify($json.plan) }}",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "return_id",
+              "displayName": "return_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "return_status",
+              "displayName": "return_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phase",
+              "displayName": "phase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "plan_json",
+              "displayName": "plan_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "rt-rt-expand-order-updates",
+      "name": "RT: Expand Order Updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -410208,
+        6500
+      ],
+      "parameters": {
+        "jsCode": "const plan = $('RT: Prepare Return').first().json.plan;\nreturn plan.orderRows.map(row_number => ({ json: { row_number, Order_Status: plan.orderStatus } }));"
+      }
+    },
+    {
+      "id": "rt-rt-update-order",
+      "name": "RT: Update Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -409968,
+        6500
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Order",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "Order_Status": "={{ $json.Order_Status }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "rt-rt-build-response",
+      "name": "RT: Build Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -409728,
+        6500
+      ],
+      "parameters": {
+        "jsCode": "const result = $('RT: Prepare Return').first().json;\nreturn [{ json: { order_id: result.plan.order_id, orderStatus: result.plan.orderStatus, returnRecord: result.plan.record, replayed: result.replayed, inventoryUpdates: result.plan.inventoryUpdates } }];"
+      }
+    },
+    {
+      "id": "rt-rt-respond-success",
+      "name": "RT: Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -409488,
+        6500
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "rt-rt-respond-error",
+      "name": "RT: Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -409248,
+        6500
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: $json.error } }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      }
+    },
+    {
+      "id": "rt-rt-carrier-return-",
+      "name": "RT: Carrier Return?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -409008,
+        6500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "RT: Carrier Return?",
+              "leftValue": "={{ ['returned_to_origin', 'returned_to_business', 'returned_to_stock', 'return_in_transit'].includes($('Build Message').first().json.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rt-rt-update-carrier-return",
+      "name": "RT: Update Carrier Return",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -408768,
+        6500
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Shipments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tracking_number": "={{ $('Build Message').first().json.tracking_number }}",
+            "status": "={{ $('Build Message').first().json.status }}",
+            "carrier_status": "={{ $('Build Message').first().json.carrier_status }}",
+            "last_updated": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "tracking_number"
+          ],
+          "schema": [
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "carrier_status",
+              "displayName": "carrier_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated",
+              "displayName": "last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "chatId": "1304860675",
+        "text": "=📦 تحديث مرتجع للطلب {{ $('Build Message').first().json.order_id }}\nالحالة: {{ $('Build Message').first().json.status }}\nالتتبع: {{ $('Build Message').first().json.tracking_number }}\nلم يتم تعديل المخزون. راجع نوع المرتجع، وسجّل الطلب والاستلام والفحص عبر returns قبل إعادة القطع الصالحة للبيع.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "rt-carrier-alert",
+      "name": "RT: Notify Ops",
+      "webhookId": "0dc4e9ae-ac3f-4e8f-bc9e-8e43fed9e526",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -408288,
+        6900
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "Be1BmIOAUEJwTi0r",
+          "name": "habits"
+        }
+      }
+    },
+    {
+      "id": "rt-rt-return-operations-guide",
+      "name": "RT: Return Operations Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -413568,
+        6080
+      ],
+      "parameters": {
+        "content": "## Return operations\nPOST /webhook/returns (Header Auth)\nrequest → receive/inspect → refund reference\nCreate Returns tab: order_id, return_id, kind, return_status, phase, plan_json, updated_at. Add variant_id and line_item_id to Order.\nCarrier return events NEVER restore stock automatically.\nIMPORTANT: serialize ALL Sheets inventory writers. PREPARED ledgers must be replayed before another stock operation. See docs/RETURN_WORKFLOW.md.",
+        "height": 360,
+        "width": 760
+      }
+    },
+    {
+      "id": "rt-rt-read-tracking-order",
+      "name": "RT: Read Tracking Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -408528,
+        6500
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Order",
+          "mode": "name"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order_ID",
+              "lookupValue": "={{ $json.order_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "rt-rt-guard-tracking",
+      "name": "RT: Guard Tracking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -408288,
+        6500
+      ],
+      "parameters": {
+        "jsCode": "let event;\nfor (const name of ['Bosta Status Adapter', 'Generic Status Adapter']) {\n  try { if ($(name).isExecuted) { event = $(name).first().json; break; } } catch (_) { /* Other carrier branch. */ }\n}\nif (!event) throw new Error('Missing carrier event.');\nconst rows = $input.all().map(i => i.json).filter(r => r.Order_ID);\nif (!rows.length) throw new Error('Tracking order not found; no customer notification was sent.');\nconst isReturn = ['returned_to_origin', 'returned_to_business', 'returned_to_stock', 'return_in_transit'].includes(event.status);\nconst terminal = ['RETURN_REQUESTED', 'RETURNED', 'RETURNED_TO_ORIGIN', 'CANCELED', 'CANCELLED'];\nif (!isReturn && rows.some(r => terminal.includes(String(r.Order_Status || '').trim().toUpperCase()) || terminal.includes(String(r.Stage || '').trim().toUpperCase()))) return [];\nif (!isReturn && event.status !== 'delivered' && rows.some(r => String(r.Order_Status || '').trim().toUpperCase() === 'DELIVERED')) return [];\nreturn [{ json: event }];\n"
+      }
+    },
+    {
+      "id": "rt-rt-read-survey-order",
+      "name": "RT: Read Survey Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -408048,
+        6500
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Order",
+          "mode": "name"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order_ID",
+              "lookupValue": "={{ $('Build Message').item.json.order_id }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "rt-rt-guard-survey",
+      "name": "RT: Guard Survey",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -407808,
+        6500
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.Order_ID);\nif (!rows.length || rows.some(r => String(r.Order_Status || '').trim().toUpperCase() !== 'DELIVERED' || ['RETURNED', 'RETURNED_TO_ORIGIN', 'RETURN_REQUESTED', 'CANCELED', 'CANCELLED'].includes(String(r.Stage || '').trim().toUpperCase()))) return [];\nreturn [{ json: {} }];"
+      }
+    },
+    {
+      "id": "rt-rt-update-tracking-shipment",
+      "name": "RT: Update Tracking Shipment",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -407568,
+        6500
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Shipments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tracking_number": "={{ $('Build Message').first().json.tracking_number }}",
+            "status": "={{ $('Build Message').first().json.status }}",
+            "carrier_status": "={{ $('Build Message').first().json.carrier_status }}",
+            "last_updated": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "tracking_number"
+          ],
+          "schema": [
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "carrier_status",
+              "displayName": "carrier_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated",
+              "displayName": "last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
     }
   ],
   "pinData": {
@@ -5454,7 +6537,7 @@
       "main": [
         [
           {
-            "node": "Update Order Status",
+            "node": "RT: Carrier Return?",
             "type": "main",
             "index": 0
           }
@@ -5465,7 +6548,7 @@
       "main": [
         [
           {
-            "node": "Route by Status",
+            "node": "RT: Update Tracking Shipment",
             "type": "main",
             "index": 0
           }
@@ -5476,7 +6559,7 @@
       "main": [
         [
           {
-            "node": "Send Survey",
+            "node": "RT: Read Survey Order",
             "type": "main",
             "index": 0
           }
@@ -5538,7 +6621,7 @@
       "main": [
         [
           {
-            "node": "Build Message",
+            "node": "RT: Read Tracking Order",
             "type": "main",
             "index": 0
           }
@@ -5556,7 +6639,7 @@
       "main": [
         [
           {
-            "node": "Update Order Status",
+            "node": "RT: Carrier Return?",
             "type": "main",
             "index": 0
           }
@@ -6326,6 +7409,298 @@
         [
           {
             "node": "SC: Ask Partial Upload (TG)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Returns Webhook": {
+      "main": [
+        [
+          {
+            "node": "RT: Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Validate Input": {
+      "main": [
+        [
+          {
+            "node": "RT: Valid Input?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Valid Input?": {
+      "main": [
+        [
+          {
+            "node": "RT: Read Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "RT: Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Read Order": {
+      "main": [
+        [
+          {
+            "node": "RT: Read Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Read Ledger": {
+      "main": [
+        [
+          {
+            "node": "RT: Read Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Read Inventory": {
+      "main": [
+        [
+          {
+            "node": "RT: Prepare Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Prepare Return": {
+      "main": [
+        [
+          {
+            "node": "RT: Valid Plan?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Valid Plan?": {
+      "main": [
+        [
+          {
+            "node": "RT: Save Prepared",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "RT: Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Save Prepared": {
+      "main": [
+        [
+          {
+            "node": "RT: Has Inventory Updates?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Has Inventory Updates?": {
+      "main": [
+        [
+          {
+            "node": "RT: Expand Inventory Updates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "RT: Finish Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Expand Inventory Updates": {
+      "main": [
+        [
+          {
+            "node": "RT: Apply Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Apply Inventory": {
+      "main": [
+        [
+          {
+            "node": "RT: Finish Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Finish Return": {
+      "main": [
+        [
+          {
+            "node": "RT: Save Committed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Save Committed": {
+      "main": [
+        [
+          {
+            "node": "RT: Expand Order Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Expand Order Updates": {
+      "main": [
+        [
+          {
+            "node": "RT: Update Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Update Order": {
+      "main": [
+        [
+          {
+            "node": "RT: Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Build Response": {
+      "main": [
+        [
+          {
+            "node": "RT: Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Carrier Return?": {
+      "main": [
+        [
+          {
+            "node": "RT: Update Carrier Return",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Order Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Update Carrier Return": {
+      "main": [
+        [
+          {
+            "node": "RT: Notify Ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Read Tracking Order": {
+      "main": [
+        [
+          {
+            "node": "RT: Guard Tracking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Guard Tracking": {
+      "main": [
+        [
+          {
+            "node": "Build Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Read Survey Order": {
+      "main": [
+        [
+          {
+            "node": "RT: Guard Survey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Guard Survey": {
+      "main": [
+        [
+          {
+            "node": "Send Survey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Update Tracking Shipment": {
+      "main": [
+        [
+          {
+            "node": "Route by Status",
             "type": "main",
             "index": 0
           }

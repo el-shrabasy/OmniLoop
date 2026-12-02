@@ -1,10 +1,14 @@
-﻿export type OrderStatus =
+import type { ReturnRecord } from '../services/returns/returnWorkflow.js';
+
+export type OrderStatus =
   | 'PENDING_VERIFICATION'
   | 'CONFIRMED'
   | 'PACKING'
   | 'DISPATCHED'
   | 'IN_TRANSIT'
   | 'DELIVERED'
+  | 'RETURN_REQUESTED'
+  | 'RETURNED'
   | 'RETURNED_TO_ORIGIN'
   | 'CANCELED';
 
@@ -42,6 +46,7 @@ export interface Order {
   packagingCost: number;
   adSpendAllocated: number;
   rtoSunkCost: number;
+  returnRecord?: ReturnRecord;
   courierId?: string;
   trackingNumber?: string;
   currentZone?: string;
