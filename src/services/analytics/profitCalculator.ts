@@ -1,4 +1,4 @@
-﻿import { FinancialMetrics, Order } from '../../types/index.js';
+import { FinancialMetrics, Order } from '../../types/index.js';
 
 export class ProfitCalculatorService {
   /**
@@ -6,14 +6,18 @@ export class ProfitCalculatorService {
    */
   public calculateOrderProfit(order: Order): FinancialMetrics {
     let netProfit = 0;
-    const totalCogs = order.cogsTotal;
+    const receipt = order.returnRecord && order.returnRecord.status !== 'REQUESTED' ? order.returnRecord : undefined;
+    const totalCogs = order.cogsTotal - (receipt?.recoveredCogs ?? 0);
+    const grossRevenue = order.status === 'RETURNED_TO_ORIGIN' ? 0 : order.totalRevenue - (receipt?.refundAmount ?? 0);
     const totalExpenses = totalCogs + order.shippingFee + order.packagingCost + order.adSpendAllocated;
 
-    if (order.status === 'DELIVERED') {
+    if (receipt) {
+      netProfit = grossRevenue - totalExpenses - order.rtoSunkCost;
+    } else if (order.status === 'DELIVERED') {
       netProfit = order.totalRevenue - totalExpenses;
     } else if (order.status === 'RETURNED_TO_ORIGIN') {
       // In RTO, two-way shipping + packaging + wasted ad spend are lost
-      const rtoPenalties = (order.shippingFee * 1.5) + order.packagingCost + order.adSpendAllocated;
+      const rtoPenalties = order.shippingFee + order.rtoSunkCost + order.packagingCost + order.adSpendAllocated;
       netProfit = -rtoPenalties;
     } else if (order.status === 'CANCELED') {
       // Early cancellation before packing/dispatch incurs $0 shipping or packaging loss!
@@ -23,13 +27,13 @@ export class ProfitCalculatorService {
       netProfit = order.totalRevenue - totalExpenses;
     }
 
-    const marginPercentage = order.totalRevenue > 0 
-      ? Number(((netProfit / order.totalRevenue) * 100).toFixed(2))
+    const marginPercentage = grossRevenue > 0
+      ? Number(((netProfit / grossRevenue) * 100).toFixed(2))
       : 0;
 
     return {
       orderNumber: order.orderNumber,
-      grossRevenue: order.totalRevenue,
+      grossRevenue,
       totalCogs,
       shippingFee: order.shippingFee,
       packagingCost: order.packagingCost,
