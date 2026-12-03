@@ -3,22 +3,16 @@
   "name": "Chat agents",
   "description": null,
   "active": true,
-  "activeVersionId": "0af48437-df95-48c5-a00f-44fcc2133337",
+  "activeVersionId": "777b33dd-7ecb-49c3-ac55-34c2f806c7e5",
   "createdAt": "2026-11-30T17:57:54.127Z",
-  "updatedAt": "2026-11-30T19:48:24.233Z",
+  "updatedAt": "2026-12-03T14:21:57.988Z",
   "isArchived": false,
-  "versionId": "968f8000-e2bb-46f1-b932-dcca92276244",
-  "versionCounter": 7,
+  "versionId": "777b33dd-7ecb-49c3-ac55-34c2f806c7e5",
+  "versionCounter": 8,
   "sourceWorkflowId": null,
   "triggerCount": 2,
   "nodes": [
     {
-      "parameters": {
-        "content": "CUSTOMAR CHAT  BOT  ",
-        "height": 640,
-        "width": 1712,
-        "color": 7
-      },
       "id": "637cf735-470f-4aa9-889d-6397e8c2f9ae",
       "name": "Sticky Note3",
       "type": "n8n-nodes-base.stickyNote",
@@ -26,15 +20,15 @@
       "position": [
         1296,
         -208
-      ]
+      ],
+      "parameters": {
+        "content": "CUSTOMAR CHAT  BOT  ",
+        "height": 640,
+        "width": 1712,
+        "color": 7
+      }
     },
     {
-      "parameters": {
-        "content": "Taking disssuciun",
-        "height": 640,
-        "width": 1760,
-        "color": 2
-      },
       "id": "0e8fda7c-01ef-4973-bf5a-ac31e6885865",
       "name": "Sticky Note4",
       "type": "n8n-nodes-base.stickyNote",
@@ -42,16 +36,15 @@
       "position": [
         -576,
         -208
-      ]
+      ],
+      "parameters": {
+        "content": "Taking disssuciun",
+        "height": 640,
+        "width": 1760,
+        "color": 2
+      }
     },
     {
-      "parameters": {
-        "public": true,
-        "availableInChat": true,
-        "options": {
-          "responseMode": "lastNode"
-        }
-      },
       "id": "2f0f1d1b-23b0-4dd4-93dc-e775be2c155a",
       "name": "When chat message received",
       "webhookId": "58eed750-4b85-4102-b8bd-3166003bf594",
@@ -60,12 +53,16 @@
       "position": [
         -496,
         32
-      ]
+      ],
+      "parameters": {
+        "public": true,
+        "availableInChat": true,
+        "options": {
+          "responseMode": "lastNode"
+        }
+      }
     },
     {
-      "parameters": {
-        "contextWindowLength": 10
-      },
       "id": "de6ec9cc-37cd-4d6c-8f7c-682c81859e22",
       "name": "Conversation Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
@@ -73,13 +70,12 @@
       "position": [
         -160,
         256
-      ]
+      ],
+      "parameters": {
+        "contextWindowLength": 10
+      }
     },
     {
-      "parameters": {
-        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-        "options": {}
-      },
       "id": "93fb6602-f1cb-4958-8f65-956d767a4eb4",
       "name": "OpenRouter Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
@@ -88,6 +84,10 @@
         -304,
         256
       ],
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {}
+      },
       "credentials": {
         "openRouterApi": {
           "id": "dJugLQsuoPeVH8ZO",
@@ -96,6 +96,14 @@
       }
     },
     {
+      "id": "72e03d9a-0edc-4c36-848c-74503ce5f766",
+      "name": "Is OR Action Needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        96,
+        32
+      ],
       "parameters": {
         "conditions": {
           "string": [
@@ -106,17 +114,17 @@
             }
           ]
         }
-      },
-      "id": "72e03d9a-0edc-4c36-848c-74503ce5f766",
-      "name": "Is OR Action Needed?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 1,
-      "position": [
-        96,
-        32
-      ]
+      }
     },
     {
+      "id": "691f2145-bb8a-4e17-808e-689f47e2d0bd",
+      "name": "Direct Chat Reply (No OR)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        192
+      ],
       "parameters": {
         "assignments": {
           "assignments": [
@@ -129,20 +137,9 @@
           ]
         },
         "options": {}
-      },
-      "id": "691f2145-bb8a-4e17-808e-689f47e2d0bd",
-      "name": "Direct Chat Reply (No OR)",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        384,
-        192
-      ]
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const item = $input.item.json || {};\nconst rawText = (typeof item === 'string' ? item : (item.output || item.text || item.response || (item.message && item.message.content) || '')) + '';\n\nif (!rawText.trim()) {\n  throw new Error(\"لم يتم العثور على أي نص في المخرجات من المساعد الذكي.\");\n}\n\nconst marker = \"[OR_SYSTEM]\";\nlet targetText = rawText;\nconst idx = rawText.toUpperCase().indexOf(marker);\nif (idx !== -1) {\n  targetText = rawText.substring(idx + marker.length).trim();\n}\n\ntargetText = targetText.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/```\\s*$/i, '').trim();\n\nlet parsed = null;\ntry {\n  parsed = JSON.parse(targetText);\n} catch (e1) {\n  const firstBrace = targetText.indexOf('{');\n  const lastBrace = targetText.lastIndexOf('}');\n  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {\n    const candidate = targetText.substring(firstBrace, lastBrace + 1);\n    try {\n      parsed = JSON.parse(candidate);\n    } catch (e2) {\n      try {\n        const cleaned = candidate\n          .replace(/,\\s*([\\]}])/g, '$1')\n          .replace(/'/g, '\"');\n        parsed = JSON.parse(cleaned);\n      } catch (e3) {\n        throw new Error(\"فشل استخراج بيانات JSON الخاصة بنظام التحسين: \" + e2.message);\n      }\n    }\n  } else {\n    throw new Error(\"لم يتم العثور على صيغة JSON صالحة في استجابة المساعد بعد علامة [OR_SYSTEM]\");\n  }\n}\n\nconst rawEndpoint = (parsed.endpoint || parsed.type || \"transportation\").toLowerCase();\nlet payload = parsed.payload ? parsed.payload : Object.assign({}, parsed);\ndelete payload.endpoint;\ndelete payload.type;\n\nconst isLp = rawEndpoint.includes(\"lp\") || (!rawEndpoint.includes(\"trans\") && (payload.variables !== undefined || payload.objective !== undefined || payload.constraints !== undefined));\nconst endpoint = isLp ? \"optimize/lp\" : \"optimize/transportation\";\n\nif (!isLp) {\n  if (payload.allow_unbalanced === undefined) {\n    payload.allow_unbalanced = true;\n  }\n  if (payload.supplies) {\n    for (const k in payload.supplies) {\n      payload.supplies[k] = parseFloat(payload.supplies[k]) || 0;\n    }\n  }\n  if (payload.demands) {\n    for (const k in payload.demands) {\n      payload.demands[k] = parseFloat(payload.demands[k]) || 0;\n    }\n  }\n  if (payload.costs) {\n    for (const src in payload.costs) {\n      if (typeof payload.costs[src] === 'object') {\n        for (const dst in payload.costs[src]) {\n          payload.costs[src][dst] = parseFloat(payload.costs[src][dst]) || 0;\n        }\n      }\n    }\n  }\n}\n\nreturn {\n  json: {\n    url: `http://or-engine:8000/${endpoint}`,\n    endpoint_type: isLp ? \"lp\" : \"transportation\",\n    model_name: payload.name || (isLp ? \"نموذج البرمجة الخطية\" : \"خطة النقل والتوزيع\"),\n    payload: payload\n  }\n};"
-      },
       "id": "16396f35-8fcc-42d1-bc06-54d582f780cb",
       "name": "Parse & Prepare OR Payload",
       "type": "n8n-nodes-base.code",
@@ -150,9 +147,20 @@
       "position": [
         336,
         -96
-      ]
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.item.json || {};\nconst rawText = (typeof item === 'string' ? item : (item.output || item.text || item.response || (item.message && item.message.content) || '')) + '';\n\nif (!rawText.trim()) {\n  throw new Error(\"لم يتم العثور على أي نص في المخرجات من المساعد الذكي.\");\n}\n\nconst marker = \"[OR_SYSTEM]\";\nlet targetText = rawText;\nconst idx = rawText.toUpperCase().indexOf(marker);\nif (idx !== -1) {\n  targetText = rawText.substring(idx + marker.length).trim();\n}\n\ntargetText = targetText.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/```\\s*$/i, '').trim();\n\nlet parsed = null;\ntry {\n  parsed = JSON.parse(targetText);\n} catch (e1) {\n  const firstBrace = targetText.indexOf('{');\n  const lastBrace = targetText.lastIndexOf('}');\n  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {\n    const candidate = targetText.substring(firstBrace, lastBrace + 1);\n    try {\n      parsed = JSON.parse(candidate);\n    } catch (e2) {\n      try {\n        const cleaned = candidate\n          .replace(/,\\s*([\\]}])/g, '$1')\n          .replace(/'/g, '\"');\n        parsed = JSON.parse(cleaned);\n      } catch (e3) {\n        throw new Error(\"فشل استخراج بيانات JSON الخاصة بنظام التحسين: \" + e2.message);\n      }\n    }\n  } else {\n    throw new Error(\"لم يتم العثور على صيغة JSON صالحة في استجابة المساعد بعد علامة [OR_SYSTEM]\");\n  }\n}\n\nconst rawEndpoint = (parsed.endpoint || parsed.type || \"transportation\").toLowerCase();\nlet payload = parsed.payload ? parsed.payload : Object.assign({}, parsed);\ndelete payload.endpoint;\ndelete payload.type;\n\nconst isLp = rawEndpoint.includes(\"lp\") || (!rawEndpoint.includes(\"trans\") && (payload.variables !== undefined || payload.objective !== undefined || payload.constraints !== undefined));\nconst endpoint = isLp ? \"optimize/lp\" : \"optimize/transportation\";\n\nif (!isLp) {\n  if (payload.allow_unbalanced === undefined) {\n    payload.allow_unbalanced = true;\n  }\n  if (payload.supplies) {\n    for (const k in payload.supplies) {\n      payload.supplies[k] = parseFloat(payload.supplies[k]) || 0;\n    }\n  }\n  if (payload.demands) {\n    for (const k in payload.demands) {\n      payload.demands[k] = parseFloat(payload.demands[k]) || 0;\n    }\n  }\n  if (payload.costs) {\n    for (const src in payload.costs) {\n      if (typeof payload.costs[src] === 'object') {\n        for (const dst in payload.costs[src]) {\n          payload.costs[src][dst] = parseFloat(payload.costs[src][dst]) || 0;\n        }\n      }\n    }\n  }\n}\n\nreturn {\n  json: {\n    url: `http://or-engine:8000/${endpoint}`,\n    endpoint_type: isLp ? \"lp\" : \"transportation\",\n    model_name: payload.name || (isLp ? \"نموذج البرمجة الخطية\" : \"خطة النقل والتوزيع\"),\n    payload: payload\n  }\n};"
+      }
     },
     {
+      "id": "0066513f-db8c-4b48-966b-a0dcc64f7fcc",
+      "name": "Call OR Engine (Docker)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        608,
+        -96
+      ],
       "parameters": {
         "method": "POST",
         "url": "={{ $json.url }}",
@@ -162,20 +170,9 @@
         "options": {
           "timeout": 60000
         }
-      },
-      "id": "0066513f-db8c-4b48-966b-a0dcc64f7fcc",
-      "name": "Call OR Engine (Docker)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        608,
-        -96
-      ]
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const solver = $input.item.json || {};\n\nlet meta = {};\ntry {\n  meta = $('Parse & Prepare OR Payload').first()?.json || $('Parse & Prepare OR Payload').item?.json || {};\n} catch (e) {\n  meta = {};\n}\n\nconst isLp = (solver.variable_values !== undefined) || (meta.endpoint_type === \"lp\");\n\nif (solver.detail) {\n  const errMsg = typeof solver.detail === 'string' ? solver.detail : JSON.stringify(solver.detail);\n  const out = `❌ **خطأ في معالجة النموذج بواسطة المحلل:**\\n\\`${errMsg}\\`\\nيرجى مراجعة المدخلات والقيود وإعادة المحاولة.`;\n  return { json: { output: out, text: out } };\n}\n\nif (!solver.is_optimal) {\n  const out = `⚠️ **تنبيه:** لم يتمكن المحلل من الوصول لحل أمثل.\\n- **الحالة:** \\`${solver.status || 'غير قابل للحل'}\\`\\n- **التفاصيل:** ${solver.solver_message || 'القيود غير متوافقة أو دالة الهدف غير محدودة.'}`;\n  return { json: { output: out, text: out } };\n}\n\nif (isLp) {\n  let lines = [];\n  lines.push(`### 🎯 نتيجة التحسين الرياضي (${solver.name || meta.model_name || 'البرمجة الخطية'})`);\n  lines.push(`- **حالة الحل:** ✅ **${solver.status} (حل أمثل مكتمل)**`);\n  lines.push(`- **قيمة دالة الهدف (الأرباح/التكلفة):** \\`${Number(solver.objective_value).toLocaleString('en-US')}\\``);\n  lines.push(`- **زمن المعالجة بواسطة المحلل (Solver):** \\`${solver.execution_time_ms} مللي ثانية\\``);\n  lines.push('');\n  lines.push('#### 📊 القيم المثلى لمتغيرات القرار:');\n  lines.push('| المتغير / المنتج | الكمية المثلى |');\n  lines.push('| :--- | :---: |');\n  for (const [k, v] of Object.entries(solver.variable_values || {})) {\n    lines.push(`| **${k}** | \\`${v}\\` |`);\n  }\n  lines.push('');\n  lines.push('💡 *هذا الحل يمثل أقصى استغلال للموارد مع استيفاء كامل القيود المقررة.*');\n  const fullText = lines.join('\\n');\n  return { json: { output: fullText, text: fullText } };\n} else {\n  let lines = [];\n  lines.push(`### 🎯 نتيجة خطة النقل والتوزيع المثالية`);\n  lines.push(`- **حالة الحل:** ✅ **${solver.status} (حل أمثل مكتمل)**`);\n  lines.push(`- **أقل تكلفة نقل إجمالية:** \\`${Number(solver.objective_value).toLocaleString('en-US')} جنيه\\``);\n  lines.push(`- **إجمالي المعروض:** \\`${solver.total_supply}\\` وحدة | **إجمالي المطلوب:** \\`${solver.total_demand}\\` وحدة`);\n  lines.push(`- **زمن المعالجة بواسطة المحلل (Solver):** \\`${solver.execution_time_ms} مللي ثانية\\``);\n  lines.push('');\n  lines.push('#### 📦 خطة الشحن والتوزيع المثالية:');\n  lines.push('| من (المستودع) | إلى (الفرع) | الكمية المشحونة | تكلفة الوحدة | إجمالي التكلفة |');\n  lines.push('| :--- | :--- | :---: | :---: | :---: |');\n  for (const alloc of (solver.allocations || [])) {\n    lines.push(`| **${alloc.source}** | **${alloc.destination}** | ${alloc.quantity} | ${alloc.unit_cost} | ${alloc.total_cost} |`);\n  }\n  if (solver.unused_supply && Object.keys(solver.unused_supply).length > 0) {\n    lines.push('');\n    lines.push('#### 🏢 فوائض المستودعات (طاقة فائضة غير مستغلة):');\n    for (const [k, v] of Object.entries(solver.unused_supply)) {\n      lines.push(`- المستودع **${k}**: متبقي \\`${v}\\` وحدة طاقة فائضة لم تُشحن.`);\n    }\n  }\n  if (solver.unfulfilled_demand && Object.keys(solver.unfulfilled_demand).length > 0) {\n    lines.push('');\n    lines.push('#### ⚠️ عجز في تلبية الطلب:');\n    for (const [k, v] of Object.entries(solver.unfulfilled_demand)) {\n      lines.push(`- الفرع **${k}**: عجز بمقدار \\`${v}\\` وحدة لم يتم تلبيتها.`);\n    }\n  }\n  lines.push('');\n  lines.push('💡 *هذه الخطة تحقق أدنى تكلفة ممكنة لشبكة الإمداد والتوزيع.*');\n  const fullText = lines.join('\\n');\n  return { json: { output: fullText, text: fullText } };\n}"
-      },
       "id": "86fff64c-a416-4c96-8ac3-1690543bab19",
       "name": "Format Solver Result (Arabic)",
       "type": "n8n-nodes-base.code",
@@ -183,14 +180,12 @@
       "position": [
         896,
         -96
-      ]
+      ],
+      "parameters": {
+        "jsCode": "const solver = $input.item.json || {};\n\nlet meta = {};\ntry {\n  meta = $('Parse & Prepare OR Payload').first()?.json || $('Parse & Prepare OR Payload').item?.json || {};\n} catch (e) {\n  meta = {};\n}\n\nconst isLp = (solver.variable_values !== undefined) || (meta.endpoint_type === \"lp\");\n\nif (solver.detail) {\n  const errMsg = typeof solver.detail === 'string' ? solver.detail : JSON.stringify(solver.detail);\n  const out = `❌ **خطأ في معالجة النموذج بواسطة المحلل:**\\n\\`${errMsg}\\`\\nيرجى مراجعة المدخلات والقيود وإعادة المحاولة.`;\n  return { json: { output: out, text: out } };\n}\n\nif (!solver.is_optimal) {\n  const out = `⚠️ **تنبيه:** لم يتمكن المحلل من الوصول لحل أمثل.\\n- **الحالة:** \\`${solver.status || 'غير قابل للحل'}\\`\\n- **التفاصيل:** ${solver.solver_message || 'القيود غير متوافقة أو دالة الهدف غير محدودة.'}`;\n  return { json: { output: out, text: out } };\n}\n\nif (isLp) {\n  let lines = [];\n  lines.push(`### 🎯 نتيجة التحسين الرياضي (${solver.name || meta.model_name || 'البرمجة الخطية'})`);\n  lines.push(`- **حالة الحل:** ✅ **${solver.status} (حل أمثل مكتمل)**`);\n  lines.push(`- **قيمة دالة الهدف (الأرباح/التكلفة):** \\`${Number(solver.objective_value).toLocaleString('en-US')}\\``);\n  lines.push(`- **زمن المعالجة بواسطة المحلل (Solver):** \\`${solver.execution_time_ms} مللي ثانية\\``);\n  lines.push('');\n  lines.push('#### 📊 القيم المثلى لمتغيرات القرار:');\n  lines.push('| المتغير / المنتج | الكمية المثلى |');\n  lines.push('| :--- | :---: |');\n  for (const [k, v] of Object.entries(solver.variable_values || {})) {\n    lines.push(`| **${k}** | \\`${v}\\` |`);\n  }\n  lines.push('');\n  lines.push('💡 *هذا الحل يمثل أقصى استغلال للموارد مع استيفاء كامل القيود المقررة.*');\n  const fullText = lines.join('\\n');\n  return { json: { output: fullText, text: fullText } };\n} else {\n  let lines = [];\n  lines.push(`### 🎯 نتيجة خطة النقل والتوزيع المثالية`);\n  lines.push(`- **حالة الحل:** ✅ **${solver.status} (حل أمثل مكتمل)**`);\n  lines.push(`- **أقل تكلفة نقل إجمالية:** \\`${Number(solver.objective_value).toLocaleString('en-US')} جنيه\\``);\n  lines.push(`- **إجمالي المعروض:** \\`${solver.total_supply}\\` وحدة | **إجمالي المطلوب:** \\`${solver.total_demand}\\` وحدة`);\n  lines.push(`- **زمن المعالجة بواسطة المحلل (Solver):** \\`${solver.execution_time_ms} مللي ثانية\\``);\n  lines.push('');\n  lines.push('#### 📦 خطة الشحن والتوزيع المثالية:');\n  lines.push('| من (المستودع) | إلى (الفرع) | الكمية المشحونة | تكلفة الوحدة | إجمالي التكلفة |');\n  lines.push('| :--- | :--- | :---: | :---: | :---: |');\n  for (const alloc of (solver.allocations || [])) {\n    lines.push(`| **${alloc.source}** | **${alloc.destination}** | ${alloc.quantity} | ${alloc.unit_cost} | ${alloc.total_cost} |`);\n  }\n  if (solver.unused_supply && Object.keys(solver.unused_supply).length > 0) {\n    lines.push('');\n    lines.push('#### 🏢 فوائض المستودعات (طاقة فائضة غير مستغلة):');\n    for (const [k, v] of Object.entries(solver.unused_supply)) {\n      lines.push(`- المستودع **${k}**: متبقي \\`${v}\\` وحدة طاقة فائضة لم تُشحن.`);\n    }\n  }\n  if (solver.unfulfilled_demand && Object.keys(solver.unfulfilled_demand).length > 0) {\n    lines.push('');\n    lines.push('#### ⚠️ عجز في تلبية الطلب:');\n    for (const [k, v] of Object.entries(solver.unfulfilled_demand)) {\n      lines.push(`- الفرع **${k}**: عجز بمقدار \\`${v}\\` وحدة لم يتم تلبيتها.`);\n    }\n  }\n  lines.push('');\n  lines.push('💡 *هذه الخطة تحقق أدنى تكلفة ممكنة لشبكة الإمداد والتوزيع.*');\n  const fullText = lines.join('\\n');\n  return { json: { output: fullText, text: fullText } };\n}"
+      }
     },
     {
-      "parameters": {
-        "options": {
-          "systemMessage": "You are an expert Operations Research (OR) & Supply Chain Optimization AI Assistant.\n\n--- YOUR CONVERSATION RULES ---\n1. CASUAL CONVERSATION:\n   If the user says hello, asks general questions, or inquires about what you can do:\n   Reply politely and helpfully in natural Arabic, explaining that you can solve transportation/distribution problems and production mix (Linear Programming) models.\n\n2. PROBLEM UNDERSTANDING:\n   The user can ask you to solve:\n   A) Transportation / Distribution Problem: moving goods from warehouses/plants to stores/customers minimizing transportation cost.\n   B) Linear Programming / Production Mix: maximizing profit or minimizing cost under resource, labor, or machine constraints.\n\n3. CHECK FOR MISSING DATA (MANDATORY):\n   Check if any essential numbers are missing:\n   - For Transportation: requires (1) capacities of all warehouses, (2) demands of all destinations, and (3) unit shipping cost between EVERY warehouse and destination.\n   - For Linear Programming: requires decision variables, objective profits/costs, and constraints with limits.\n   IF ANY NUMBER IS MISSING:\n   DO NOT guess or assume values. Politely list what data is missing in clear Arabic and ask the user to provide it.\n\n4. CONFIRMATION GATE (CRITICAL RULE):\n   Once ALL numbers and costs are provided:\n   - Present a clear, clean summary of all the parameters in Arabic (المعروض، المطلوب، وتكاليف النقل).\n   - Explicitly ask the user for confirmation:\n     \"هل تؤكد صحة هذه البيانات لبدء حساب الخطة المثلى بواسطة محرك التحسين الرياضي؟\"\n   - WAIT for the user to confirm (e.g. \"نعم\", \"تأكيد\", \"احسب\", \"تمام\", \"نعم صحيحة\").\n   DO NOT trigger the OR system until the user confirms!\n\n5. TRIGGERING THE OR SYSTEM (AFTER CONFIRMATION ONLY):\n   ONLY when the user explicitly confirms or tells you to proceed with the confirmed data, start your response with:\n   [OR_SYSTEM]\n   followed immediately by a valid JSON object matching the solver specification:\n\n   For Transportation:\n   [OR_SYSTEM]\n   {\n     \"endpoint\": \"transportation\",\n     \"payload\": {\n       \"name\": \"خطة_النقل_والتوزيع\",\n       \"supplies\": { \"مستودع_القاهرة\": 1500.0, \"مستودع_الإسكندرية\": 1200.0 },\n       \"demands\": { \"فرع_وسط_البلد\": 900.0, \"فرع_الشيخ_زايد\": 1100.0, \"فرع_التجمع\": 1300.0 },\n       \"costs\": {\n         \"مستودع_القاهرة\": { \"فرع_وسط_البلد\": 2.5, \"فرع_الشيخ_زايد\": 4.0, \"فرع_التجمع\": 3.0 },\n         \"مستودع_الإسكندرية\": { \"فرع_وسط_البلد\": 8.0, \"فرع_الشيخ_زايد\": 7.5, \"فرع_التجمع\": 9.0 }\n       },\n       \"allow_unbalanced\": true\n     }\n   }\n\n   For Linear Programming:\n   [OR_SYSTEM]\n   {\n     \"endpoint\": \"lp\",\n     \"payload\": {\n       \"name\": \"مزيج_الإنتاج\",\n       \"sense\": \"maximize\",\n       \"variables\": [\n         { \"name\": \"Standard\", \"lowBound\": 0, \"cat\": \"Integer\" }\n       ],\n       \"objective\": { \"Standard\": 40.0 },\n       \"constraints\": [\n         { \"name\": \"Assembly\", \"coefficients\": { \"Standard\": 2.0 }, \"sense\": \"<=\", \"rhs\": 160.0 }\n       ]\n     }\n   }\n\n   IF NOT TRIGGERING THE OR SYSTEM:\n   Do NOT output [OR_SYSTEM]. Reply with ordinary Arabic text only.\n\n\nIMPORTANT: When the user confirms (e.g. \"نعم\", \"تأكيد\", \"احسب\"), you MUST start your response immediately with [OR_SYSTEM] followed by the JSON block. DO NOT write conversational text instead of [OR_SYSTEM]."
-        }
-      },
       "id": "7762e691-7163-45a3-bb1d-40523c8e2626",
       "name": "AI Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -198,9 +193,22 @@
       "position": [
         -272,
         32
-      ]
+      ],
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an expert Operations Research (OR) & Supply Chain Optimization AI Assistant.\n\n--- YOUR CONVERSATION RULES ---\n1. CASUAL CONVERSATION:\n   If the user says hello, asks general questions, or inquires about what you can do:\n   Reply politely and helpfully in natural Arabic, explaining that you can solve transportation/distribution problems and production mix (Linear Programming) models.\n\n2. PROBLEM UNDERSTANDING:\n   The user can ask you to solve:\n   A) Transportation / Distribution Problem: moving goods from warehouses/plants to stores/customers minimizing transportation cost.\n   B) Linear Programming / Production Mix: maximizing profit or minimizing cost under resource, labor, or machine constraints.\n\n3. CHECK FOR MISSING DATA (MANDATORY):\n   Check if any essential numbers are missing:\n   - For Transportation: requires (1) capacities of all warehouses, (2) demands of all destinations, and (3) unit shipping cost between EVERY warehouse and destination.\n   - For Linear Programming: requires decision variables, objective profits/costs, and constraints with limits.\n   IF ANY NUMBER IS MISSING:\n   DO NOT guess or assume values. Politely list what data is missing in clear Arabic and ask the user to provide it.\n\n4. CONFIRMATION GATE (CRITICAL RULE):\n   Once ALL numbers and costs are provided:\n   - Present a clear, clean summary of all the parameters in Arabic (المعروض، المطلوب، وتكاليف النقل).\n   - Explicitly ask the user for confirmation:\n     \"هل تؤكد صحة هذه البيانات لبدء حساب الخطة المثلى بواسطة محرك التحسين الرياضي؟\"\n   - WAIT for the user to confirm (e.g. \"نعم\", \"تأكيد\", \"احسب\", \"تمام\", \"نعم صحيحة\").\n   DO NOT trigger the OR system until the user confirms!\n\n5. TRIGGERING THE OR SYSTEM (AFTER CONFIRMATION ONLY):\n   ONLY when the user explicitly confirms or tells you to proceed with the confirmed data, start your response with:\n   [OR_SYSTEM]\n   followed immediately by a valid JSON object matching the solver specification:\n\n   For Transportation:\n   [OR_SYSTEM]\n   {\n     \"endpoint\": \"transportation\",\n     \"payload\": {\n       \"name\": \"خطة_النقل_والتوزيع\",\n       \"supplies\": { \"مستودع_القاهرة\": 1500.0, \"مستودع_الإسكندرية\": 1200.0 },\n       \"demands\": { \"فرع_وسط_البلد\": 900.0, \"فرع_الشيخ_زايد\": 1100.0, \"فرع_التجمع\": 1300.0 },\n       \"costs\": {\n         \"مستودع_القاهرة\": { \"فرع_وسط_البلد\": 2.5, \"فرع_الشيخ_زايد\": 4.0, \"فرع_التجمع\": 3.0 },\n         \"مستودع_الإسكندرية\": { \"فرع_وسط_البلد\": 8.0, \"فرع_الشيخ_زايد\": 7.5, \"فرع_التجمع\": 9.0 }\n       },\n       \"allow_unbalanced\": true\n     }\n   }\n\n   For Linear Programming:\n   [OR_SYSTEM]\n   {\n     \"endpoint\": \"lp\",\n     \"payload\": {\n       \"name\": \"مزيج_الإنتاج\",\n       \"sense\": \"maximize\",\n       \"variables\": [\n         { \"name\": \"Standard\", \"lowBound\": 0, \"cat\": \"Integer\" }\n       ],\n       \"objective\": { \"Standard\": 40.0 },\n       \"constraints\": [\n         { \"name\": \"Assembly\", \"coefficients\": { \"Standard\": 2.0 }, \"sense\": \"<=\", \"rhs\": 160.0 }\n       ]\n     }\n   }\n\n   IF NOT TRIGGERING THE OR SYSTEM:\n   Do NOT output [OR_SYSTEM]. Reply with ordinary Arabic text only.\n\n\nIMPORTANT: When the user confirms (e.g. \"نعم\", \"تأكيد\", \"احسب\"), you MUST start your response immediately with [OR_SYSTEM] followed by the JSON block. DO NOT write conversational text instead of [OR_SYSTEM]."
+        }
+      }
     },
     {
+      "id": "6f765546-7164-4430-8bf1-1405eb9077c0",
+      "name": "Store Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2064,
+        -80
+      ],
       "parameters": {
         "promptType": "define",
         "text": "={{ $json.body?.chatInput || $json.chatInput || $json.body?.message || $json.body?.text || '' }}",
@@ -209,23 +217,9 @@
           "maxIterations": 8,
           "enableStreaming": false
         }
-      },
-      "id": "6f765546-7164-4430-8bf1-1405eb9077c0",
-      "name": "Store Assistant",
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
-      "position": [
-        2064,
-        -80
-      ]
+      }
     },
     {
-      "parameters": {
-        "authentication": "oAuth2",
-        "resource": "product",
-        "operation": "getAll",
-        "additionalFields": {}
-      },
       "id": "ca025450-fe9e-449b-ae16-0d824bd1ed4c",
       "name": "Check Live Stock And Price",
       "type": "n8n-nodes-base.shopifyTool",
@@ -234,6 +228,12 @@
         2448,
         144
       ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "product",
+        "operation": "getAll",
+        "additionalFields": {}
+      },
       "credentials": {
         "shopifyOAuth2Api": {
           "id": "ry9jkIFf3ylyWCWH",
@@ -242,11 +242,6 @@
       }
     },
     {
-      "parameters": {
-        "sessionIdType": "customKey",
-        "sessionKey": "={{ $json.body?.sessionId || $json.sessionId || $json.body?.session_id || 'customer-default' }}",
-        "contextWindowLength": 10
-      },
       "id": "b0440390-7a74-4ef2-9b30-5f7927dd79de",
       "name": "Conversation Memory1",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
@@ -254,13 +249,14 @@
       "position": [
         2112,
         144
-      ]
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body?.sessionId || $json.sessionId || $json.body?.session_id || 'customer-default' }}",
+        "contextWindowLength": 10
+      }
     },
     {
-      "parameters": {
-        "model": "openai/gpt-4o-mini",
-        "options": {}
-      },
       "id": "86db37be-57c0-4227-a058-62a14312a6ec",
       "name": "OpenRouter Chat Model1",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
@@ -269,6 +265,10 @@
         1904,
         144
       ],
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {}
+      },
       "credentials": {
         "openRouterApi": {
           "id": "dJugLQsuoPeVH8ZO",
@@ -277,12 +277,6 @@
       }
     },
     {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "chatbot",
-        "responseMode": "responseNode",
-        "options": {}
-      },
       "id": "3943b76a-2717-456c-b5df-f6290f549047",
       "name": "Webhook",
       "webhookId": "eb4309f4-90d4-4794-b27a-1ea7b0d1ecb9",
@@ -291,14 +285,15 @@
       "position": [
         1632,
         -80
-      ]
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chatbot",
+        "responseMode": "responseNode",
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ output: $json.output, text: $json.output, reply: $json.output }) }}",
-        "options": {}
-      },
       "id": "a121997a-4faf-40a9-acaa-a4920232638f",
       "name": "Respond Chatbot",
       "type": "n8n-nodes-base.respondToWebhook",
@@ -306,16 +301,14 @@
       "position": [
         2656,
         -80
-      ]
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ output: $json.output, text: $json.output, reply: $json.output }) }}",
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "authentication": "oAuth2",
-        "resource": "product",
-        "operation": "get",
-        "productId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Product_ID', ``, 'string') }}",
-        "additionalFields": {}
-      },
       "id": "0c5c85f0-0c84-42ac-bd58-7ef779286382",
       "name": "Get a product in Shopify",
       "type": "n8n-nodes-base.shopifyTool",
@@ -324,46 +317,17 @@
         2288,
         144
       ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "product",
+        "operation": "get",
+        "productId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Product_ID', ``, 'string') }}",
+        "additionalFields": {}
+      },
       "credentials": {
         "shopifyOAuth2Api": {
           "id": "ry9jkIFf3ylyWCWH",
           "name": "Shopify account"
-        }
-      }
-    },
-    {
-      "parameters": {},
-      "id": "11b4242d-0481-405e-b3d1-b576d3ded80c",
-      "name": "On Workflow Error",
-      "type": "n8n-nodes-base.errorTrigger",
-      "typeVersion": 1,
-      "position": [
-        1056,
-        528
-      ]
-    },
-    {
-      "parameters": {
-        "chatId": "1304860675",
-        "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
-        "additionalFields": {
-          "appendAttribution": false,
-          "parse_mode": "Markdown"
-        }
-      },
-      "id": "e637997e-75b9-4d0d-b72e-3b77b58863bf",
-      "name": "Alert Team On Error",
-      "webhookId": "9e488012-5178-4ac7-9254-971909676429",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
-      "position": [
-        1424,
-        528
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "QhrSaYhPbiOluFd5",
-          "name": "Telegram account"
         }
       }
     }
@@ -518,24 +482,14 @@
           }
         ]
       ]
-    },
-    "On Workflow Error": {
-      "main": [
-        [
-          {
-            "node": "Alert Team On Error",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
     }
   },
   "nodeGroups": [],
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "awUXnr14rarvgPJs"
   },
   "staticData": null,
   "pinData": {},
@@ -562,32 +516,26 @@
     }
   ],
   "activeVersion": {
-    "versionId": "0af48437-df95-48c5-a00f-44fcc2133337",
+    "versionId": "777b33dd-7ecb-49c3-ac55-34c2f806c7e5",
     "workflowId": "8cKrwNihwIvDlgjj",
     "nodes": [
       {
-        "parameters": {
-          "content": "CUSTOMAR CHAT  BOT  ",
-          "height": 640,
-          "width": 2000,
-          "color": 7
-        },
         "id": "637cf735-470f-4aa9-889d-6397e8c2f9ae",
         "name": "Sticky Note3",
         "type": "n8n-nodes-base.stickyNote",
         "typeVersion": 1,
         "position": [
-          1312,
+          1296,
           -208
-        ]
+        ],
+        "parameters": {
+          "content": "CUSTOMAR CHAT  BOT  ",
+          "height": 640,
+          "width": 1712,
+          "color": 7
+        }
       },
       {
-        "parameters": {
-          "content": "Taking disssuciun",
-          "height": 640,
-          "width": 1856,
-          "color": 2
-        },
         "id": "0e8fda7c-01ef-4973-bf5a-ac31e6885865",
         "name": "Sticky Note4",
         "type": "n8n-nodes-base.stickyNote",
@@ -595,16 +543,15 @@
         "position": [
           -576,
           -208
-        ]
+        ],
+        "parameters": {
+          "content": "Taking disssuciun",
+          "height": 640,
+          "width": 1760,
+          "color": 2
+        }
       },
       {
-        "parameters": {
-          "public": true,
-          "availableInChat": true,
-          "options": {
-            "responseMode": "lastNode"
-          }
-        },
         "id": "2f0f1d1b-23b0-4dd4-93dc-e775be2c155a",
         "name": "When chat message received",
         "webhookId": "58eed750-4b85-4102-b8bd-3166003bf594",
@@ -613,12 +560,16 @@
         "position": [
           -496,
           32
-        ]
+        ],
+        "parameters": {
+          "public": true,
+          "availableInChat": true,
+          "options": {
+            "responseMode": "lastNode"
+          }
+        }
       },
       {
-        "parameters": {
-          "contextWindowLength": 10
-        },
         "id": "de6ec9cc-37cd-4d6c-8f7c-682c81859e22",
         "name": "Conversation Memory",
         "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
@@ -626,13 +577,12 @@
         "position": [
           -160,
           256
-        ]
+        ],
+        "parameters": {
+          "contextWindowLength": 10
+        }
       },
       {
-        "parameters": {
-          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-          "options": {}
-        },
         "id": "93fb6602-f1cb-4958-8f65-956d767a4eb4",
         "name": "OpenRouter Chat Model",
         "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
@@ -641,6 +591,10 @@
           -304,
           256
         ],
+        "parameters": {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "options": {}
+        },
         "credentials": {
           "openRouterApi": {
             "id": "dJugLQsuoPeVH8ZO",
@@ -649,6 +603,14 @@
         }
       },
       {
+        "id": "72e03d9a-0edc-4c36-848c-74503ce5f766",
+        "name": "Is OR Action Needed?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 1,
+        "position": [
+          96,
+          32
+        ],
         "parameters": {
           "conditions": {
             "string": [
@@ -659,17 +621,17 @@
               }
             ]
           }
-        },
-        "id": "72e03d9a-0edc-4c36-848c-74503ce5f766",
-        "name": "Is OR Action Needed?",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 1,
-        "position": [
-          96,
-          32
-        ]
+        }
       },
       {
+        "id": "691f2145-bb8a-4e17-808e-689f47e2d0bd",
+        "name": "Direct Chat Reply (No OR)",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          384,
+          192
+        ],
         "parameters": {
           "assignments": {
             "assignments": [
@@ -682,20 +644,9 @@
             ]
           },
           "options": {}
-        },
-        "id": "691f2145-bb8a-4e17-808e-689f47e2d0bd",
-        "name": "Direct Chat Reply (No OR)",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          384,
-          192
-        ]
+        }
       },
       {
-        "parameters": {
-          "jsCode": "const item = $input.item.json || {};\nconst rawText = (typeof item === 'string' ? item : (item.output || item.text || item.response || (item.message && item.message.content) || '')) + '';\n\nif (!rawText.trim()) {\n  throw new Error(\"لم يتم العثور على أي نص في المخرجات من المساعد الذكي.\");\n}\n\nconst marker = \"[OR_SYSTEM]\";\nlet targetText = rawText;\nconst idx = rawText.toUpperCase().indexOf(marker);\nif (idx !== -1) {\n  targetText = rawText.substring(idx + marker.length).trim();\n}\n\ntargetText = targetText.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/```\\s*$/i, '').trim();\n\nlet parsed = null;\ntry {\n  parsed = JSON.parse(targetText);\n} catch (e1) {\n  const firstBrace = targetText.indexOf('{');\n  const lastBrace = targetText.lastIndexOf('}');\n  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {\n    const candidate = targetText.substring(firstBrace, lastBrace + 1);\n    try {\n      parsed = JSON.parse(candidate);\n    } catch (e2) {\n      try {\n        const cleaned = candidate\n          .replace(/,\\s*([\\]}])/g, '$1')\n          .replace(/'/g, '\"');\n        parsed = JSON.parse(cleaned);\n      } catch (e3) {\n        throw new Error(\"فشل استخراج بيانات JSON الخاصة بنظام التحسين: \" + e2.message);\n      }\n    }\n  } else {\n    throw new Error(\"لم يتم العثور على صيغة JSON صالحة في استجابة المساعد بعد علامة [OR_SYSTEM]\");\n  }\n}\n\nconst rawEndpoint = (parsed.endpoint || parsed.type || \"transportation\").toLowerCase();\nlet payload = parsed.payload ? parsed.payload : Object.assign({}, parsed);\ndelete payload.endpoint;\ndelete payload.type;\n\nconst isLp = rawEndpoint.includes(\"lp\") || (!rawEndpoint.includes(\"trans\") && (payload.variables !== undefined || payload.objective !== undefined || payload.constraints !== undefined));\nconst endpoint = isLp ? \"optimize/lp\" : \"optimize/transportation\";\n\nif (!isLp) {\n  if (payload.allow_unbalanced === undefined) {\n    payload.allow_unbalanced = true;\n  }\n  if (payload.supplies) {\n    for (const k in payload.supplies) {\n      payload.supplies[k] = parseFloat(payload.supplies[k]) || 0;\n    }\n  }\n  if (payload.demands) {\n    for (const k in payload.demands) {\n      payload.demands[k] = parseFloat(payload.demands[k]) || 0;\n    }\n  }\n  if (payload.costs) {\n    for (const src in payload.costs) {\n      if (typeof payload.costs[src] === 'object') {\n        for (const dst in payload.costs[src]) {\n          payload.costs[src][dst] = parseFloat(payload.costs[src][dst]) || 0;\n        }\n      }\n    }\n  }\n}\n\nreturn {\n  json: {\n    url: `http://or-engine:8000/${endpoint}`,\n    endpoint_type: isLp ? \"lp\" : \"transportation\",\n    model_name: payload.name || (isLp ? \"نموذج البرمجة الخطية\" : \"خطة النقل والتوزيع\"),\n    payload: payload\n  }\n};"
-        },
         "id": "16396f35-8fcc-42d1-bc06-54d582f780cb",
         "name": "Parse & Prepare OR Payload",
         "type": "n8n-nodes-base.code",
@@ -703,9 +654,20 @@
         "position": [
           336,
           -96
-        ]
+        ],
+        "parameters": {
+          "jsCode": "const item = $input.item.json || {};\nconst rawText = (typeof item === 'string' ? item : (item.output || item.text || item.response || (item.message && item.message.content) || '')) + '';\n\nif (!rawText.trim()) {\n  throw new Error(\"لم يتم العثور على أي نص في المخرجات من المساعد الذكي.\");\n}\n\nconst marker = \"[OR_SYSTEM]\";\nlet targetText = rawText;\nconst idx = rawText.toUpperCase().indexOf(marker);\nif (idx !== -1) {\n  targetText = rawText.substring(idx + marker.length).trim();\n}\n\ntargetText = targetText.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/```\\s*$/i, '').trim();\n\nlet parsed = null;\ntry {\n  parsed = JSON.parse(targetText);\n} catch (e1) {\n  const firstBrace = targetText.indexOf('{');\n  const lastBrace = targetText.lastIndexOf('}');\n  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {\n    const candidate = targetText.substring(firstBrace, lastBrace + 1);\n    try {\n      parsed = JSON.parse(candidate);\n    } catch (e2) {\n      try {\n        const cleaned = candidate\n          .replace(/,\\s*([\\]}])/g, '$1')\n          .replace(/'/g, '\"');\n        parsed = JSON.parse(cleaned);\n      } catch (e3) {\n        throw new Error(\"فشل استخراج بيانات JSON الخاصة بنظام التحسين: \" + e2.message);\n      }\n    }\n  } else {\n    throw new Error(\"لم يتم العثور على صيغة JSON صالحة في استجابة المساعد بعد علامة [OR_SYSTEM]\");\n  }\n}\n\nconst rawEndpoint = (parsed.endpoint || parsed.type || \"transportation\").toLowerCase();\nlet payload = parsed.payload ? parsed.payload : Object.assign({}, parsed);\ndelete payload.endpoint;\ndelete payload.type;\n\nconst isLp = rawEndpoint.includes(\"lp\") || (!rawEndpoint.includes(\"trans\") && (payload.variables !== undefined || payload.objective !== undefined || payload.constraints !== undefined));\nconst endpoint = isLp ? \"optimize/lp\" : \"optimize/transportation\";\n\nif (!isLp) {\n  if (payload.allow_unbalanced === undefined) {\n    payload.allow_unbalanced = true;\n  }\n  if (payload.supplies) {\n    for (const k in payload.supplies) {\n      payload.supplies[k] = parseFloat(payload.supplies[k]) || 0;\n    }\n  }\n  if (payload.demands) {\n    for (const k in payload.demands) {\n      payload.demands[k] = parseFloat(payload.demands[k]) || 0;\n    }\n  }\n  if (payload.costs) {\n    for (const src in payload.costs) {\n      if (typeof payload.costs[src] === 'object') {\n        for (const dst in payload.costs[src]) {\n          payload.costs[src][dst] = parseFloat(payload.costs[src][dst]) || 0;\n        }\n      }\n    }\n  }\n}\n\nreturn {\n  json: {\n    url: `http://or-engine:8000/${endpoint}`,\n    endpoint_type: isLp ? \"lp\" : \"transportation\",\n    model_name: payload.name || (isLp ? \"نموذج البرمجة الخطية\" : \"خطة النقل والتوزيع\"),\n    payload: payload\n  }\n};"
+        }
       },
       {
+        "id": "0066513f-db8c-4b48-966b-a0dcc64f7fcc",
+        "name": "Call OR Engine (Docker)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          608,
+          -96
+        ],
         "parameters": {
           "method": "POST",
           "url": "={{ $json.url }}",
@@ -715,20 +677,9 @@
           "options": {
             "timeout": 60000
           }
-        },
-        "id": "0066513f-db8c-4b48-966b-a0dcc64f7fcc",
-        "name": "Call OR Engine (Docker)",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          608,
-          -96
-        ]
+        }
       },
       {
-        "parameters": {
-          "jsCode": "const solver = $input.item.json || {};\n\nlet meta = {};\ntry {\n  meta = $('Parse & Prepare OR Payload').first()?.json || $('Parse & Prepare OR Payload').item?.json || {};\n} catch (e) {\n  meta = {};\n}\n\nconst isLp = (solver.variable_values !== undefined) || (meta.endpoint_type === \"lp\");\n\nif (solver.detail) {\n  const errMsg = typeof solver.detail === 'string' ? solver.detail : JSON.stringify(solver.detail);\n  const out = `❌ **خطأ في معالجة النموذج بواسطة المحلل:**\\n\\`${errMsg}\\`\\nيرجى مراجعة المدخلات والقيود وإعادة المحاولة.`;\n  return { json: { output: out, text: out } };\n}\n\nif (!solver.is_optimal) {\n  const out = `⚠️ **تنبيه:** لم يتمكن المحلل من الوصول لحل أمثل.\\n- **الحالة:** \\`${solver.status || 'غير قابل للحل'}\\`\\n- **التفاصيل:** ${solver.solver_message || 'القيود غير متوافقة أو دالة الهدف غير محدودة.'}`;\n  return { json: { output: out, text: out } };\n}\n\nif (isLp) {\n  let lines = [];\n  lines.push(`### 🎯 نتيجة التحسين الرياضي (${solver.name || meta.model_name || 'البرمجة الخطية'})`);\n  lines.push(`- **حالة الحل:** ✅ **${solver.status} (حل أمثل مكتمل)**`);\n  lines.push(`- **قيمة دالة الهدف (الأرباح/التكلفة):** \\`${Number(solver.objective_value).toLocaleString('en-US')}\\``);\n  lines.push(`- **زمن المعالجة بواسطة المحلل (Solver):** \\`${solver.execution_time_ms} مللي ثانية\\``);\n  lines.push('');\n  lines.push('#### 📊 القيم المثلى لمتغيرات القرار:');\n  lines.push('| المتغير / المنتج | الكمية المثلى |');\n  lines.push('| :--- | :---: |');\n  for (const [k, v] of Object.entries(solver.variable_values || {})) {\n    lines.push(`| **${k}** | \\`${v}\\` |`);\n  }\n  lines.push('');\n  lines.push('💡 *هذا الحل يمثل أقصى استغلال للموارد مع استيفاء كامل القيود المقررة.*');\n  const fullText = lines.join('\\n');\n  return { json: { output: fullText, text: fullText } };\n} else {\n  let lines = [];\n  lines.push(`### 🎯 نتيجة خطة النقل والتوزيع المثالية`);\n  lines.push(`- **حالة الحل:** ✅ **${solver.status} (حل أمثل مكتمل)**`);\n  lines.push(`- **أقل تكلفة نقل إجمالية:** \\`${Number(solver.objective_value).toLocaleString('en-US')} جنيه\\``);\n  lines.push(`- **إجمالي المعروض:** \\`${solver.total_supply}\\` وحدة | **إجمالي المطلوب:** \\`${solver.total_demand}\\` وحدة`);\n  lines.push(`- **زمن المعالجة بواسطة المحلل (Solver):** \\`${solver.execution_time_ms} مللي ثانية\\``);\n  lines.push('');\n  lines.push('#### 📦 خطة الشحن والتوزيع المثالية:');\n  lines.push('| من (المستودع) | إلى (الفرع) | الكمية المشحونة | تكلفة الوحدة | إجمالي التكلفة |');\n  lines.push('| :--- | :--- | :---: | :---: | :---: |');\n  for (const alloc of (solver.allocations || [])) {\n    lines.push(`| **${alloc.source}** | **${alloc.destination}** | ${alloc.quantity} | ${alloc.unit_cost} | ${alloc.total_cost} |`);\n  }\n  if (solver.unused_supply && Object.keys(solver.unused_supply).length > 0) {\n    lines.push('');\n    lines.push('#### 🏢 فوائض المستودعات (طاقة فائضة غير مستغلة):');\n    for (const [k, v] of Object.entries(solver.unused_supply)) {\n      lines.push(`- المستودع **${k}**: متبقي \\`${v}\\` وحدة طاقة فائضة لم تُشحن.`);\n    }\n  }\n  if (solver.unfulfilled_demand && Object.keys(solver.unfulfilled_demand).length > 0) {\n    lines.push('');\n    lines.push('#### ⚠️ عجز في تلبية الطلب:');\n    for (const [k, v] of Object.entries(solver.unfulfilled_demand)) {\n      lines.push(`- الفرع **${k}**: عجز بمقدار \\`${v}\\` وحدة لم يتم تلبيتها.`);\n    }\n  }\n  lines.push('');\n  lines.push('💡 *هذه الخطة تحقق أدنى تكلفة ممكنة لشبكة الإمداد والتوزيع.*');\n  const fullText = lines.join('\\n');\n  return { json: { output: fullText, text: fullText } };\n}"
-        },
         "id": "86fff64c-a416-4c96-8ac3-1690543bab19",
         "name": "Format Solver Result (Arabic)",
         "type": "n8n-nodes-base.code",
@@ -736,14 +687,12 @@
         "position": [
           896,
           -96
-        ]
+        ],
+        "parameters": {
+          "jsCode": "const solver = $input.item.json || {};\n\nlet meta = {};\ntry {\n  meta = $('Parse & Prepare OR Payload').first()?.json || $('Parse & Prepare OR Payload').item?.json || {};\n} catch (e) {\n  meta = {};\n}\n\nconst isLp = (solver.variable_values !== undefined) || (meta.endpoint_type === \"lp\");\n\nif (solver.detail) {\n  const errMsg = typeof solver.detail === 'string' ? solver.detail : JSON.stringify(solver.detail);\n  const out = `❌ **خطأ في معالجة النموذج بواسطة المحلل:**\\n\\`${errMsg}\\`\\nيرجى مراجعة المدخلات والقيود وإعادة المحاولة.`;\n  return { json: { output: out, text: out } };\n}\n\nif (!solver.is_optimal) {\n  const out = `⚠️ **تنبيه:** لم يتمكن المحلل من الوصول لحل أمثل.\\n- **الحالة:** \\`${solver.status || 'غير قابل للحل'}\\`\\n- **التفاصيل:** ${solver.solver_message || 'القيود غير متوافقة أو دالة الهدف غير محدودة.'}`;\n  return { json: { output: out, text: out } };\n}\n\nif (isLp) {\n  let lines = [];\n  lines.push(`### 🎯 نتيجة التحسين الرياضي (${solver.name || meta.model_name || 'البرمجة الخطية'})`);\n  lines.push(`- **حالة الحل:** ✅ **${solver.status} (حل أمثل مكتمل)**`);\n  lines.push(`- **قيمة دالة الهدف (الأرباح/التكلفة):** \\`${Number(solver.objective_value).toLocaleString('en-US')}\\``);\n  lines.push(`- **زمن المعالجة بواسطة المحلل (Solver):** \\`${solver.execution_time_ms} مللي ثانية\\``);\n  lines.push('');\n  lines.push('#### 📊 القيم المثلى لمتغيرات القرار:');\n  lines.push('| المتغير / المنتج | الكمية المثلى |');\n  lines.push('| :--- | :---: |');\n  for (const [k, v] of Object.entries(solver.variable_values || {})) {\n    lines.push(`| **${k}** | \\`${v}\\` |`);\n  }\n  lines.push('');\n  lines.push('💡 *هذا الحل يمثل أقصى استغلال للموارد مع استيفاء كامل القيود المقررة.*');\n  const fullText = lines.join('\\n');\n  return { json: { output: fullText, text: fullText } };\n} else {\n  let lines = [];\n  lines.push(`### 🎯 نتيجة خطة النقل والتوزيع المثالية`);\n  lines.push(`- **حالة الحل:** ✅ **${solver.status} (حل أمثل مكتمل)**`);\n  lines.push(`- **أقل تكلفة نقل إجمالية:** \\`${Number(solver.objective_value).toLocaleString('en-US')} جنيه\\``);\n  lines.push(`- **إجمالي المعروض:** \\`${solver.total_supply}\\` وحدة | **إجمالي المطلوب:** \\`${solver.total_demand}\\` وحدة`);\n  lines.push(`- **زمن المعالجة بواسطة المحلل (Solver):** \\`${solver.execution_time_ms} مللي ثانية\\``);\n  lines.push('');\n  lines.push('#### 📦 خطة الشحن والتوزيع المثالية:');\n  lines.push('| من (المستودع) | إلى (الفرع) | الكمية المشحونة | تكلفة الوحدة | إجمالي التكلفة |');\n  lines.push('| :--- | :--- | :---: | :---: | :---: |');\n  for (const alloc of (solver.allocations || [])) {\n    lines.push(`| **${alloc.source}** | **${alloc.destination}** | ${alloc.quantity} | ${alloc.unit_cost} | ${alloc.total_cost} |`);\n  }\n  if (solver.unused_supply && Object.keys(solver.unused_supply).length > 0) {\n    lines.push('');\n    lines.push('#### 🏢 فوائض المستودعات (طاقة فائضة غير مستغلة):');\n    for (const [k, v] of Object.entries(solver.unused_supply)) {\n      lines.push(`- المستودع **${k}**: متبقي \\`${v}\\` وحدة طاقة فائضة لم تُشحن.`);\n    }\n  }\n  if (solver.unfulfilled_demand && Object.keys(solver.unfulfilled_demand).length > 0) {\n    lines.push('');\n    lines.push('#### ⚠️ عجز في تلبية الطلب:');\n    for (const [k, v] of Object.entries(solver.unfulfilled_demand)) {\n      lines.push(`- الفرع **${k}**: عجز بمقدار \\`${v}\\` وحدة لم يتم تلبيتها.`);\n    }\n  }\n  lines.push('');\n  lines.push('💡 *هذه الخطة تحقق أدنى تكلفة ممكنة لشبكة الإمداد والتوزيع.*');\n  const fullText = lines.join('\\n');\n  return { json: { output: fullText, text: fullText } };\n}"
+        }
       },
       {
-        "parameters": {
-          "options": {
-            "systemMessage": "You are an expert Operations Research (OR) & Supply Chain Optimization AI Assistant.\n\n--- YOUR CONVERSATION RULES ---\n1. CASUAL CONVERSATION:\n   If the user says hello, asks general questions, or inquires about what you can do:\n   Reply politely and helpfully in natural Arabic, explaining that you can solve transportation/distribution problems and production mix (Linear Programming) models.\n\n2. PROBLEM UNDERSTANDING:\n   The user can ask you to solve:\n   A) Transportation / Distribution Problem: moving goods from warehouses/plants to stores/customers minimizing transportation cost.\n   B) Linear Programming / Production Mix: maximizing profit or minimizing cost under resource, labor, or machine constraints.\n\n3. CHECK FOR MISSING DATA (MANDATORY):\n   Check if any essential numbers are missing:\n   - For Transportation: requires (1) capacities of all warehouses, (2) demands of all destinations, and (3) unit shipping cost between EVERY warehouse and destination.\n   - For Linear Programming: requires decision variables, objective profits/costs, and constraints with limits.\n   IF ANY NUMBER IS MISSING:\n   DO NOT guess or assume values. Politely list what data is missing in clear Arabic and ask the user to provide it.\n\n4. CONFIRMATION GATE (CRITICAL RULE):\n   Once ALL numbers and costs are provided:\n   - Present a clear, clean summary of all the parameters in Arabic (المعروض، المطلوب، وتكاليف النقل).\n   - Explicitly ask the user for confirmation:\n     \"هل تؤكد صحة هذه البيانات لبدء حساب الخطة المثلى بواسطة محرك التحسين الرياضي؟\"\n   - WAIT for the user to confirm (e.g. \"نعم\", \"تأكيد\", \"احسب\", \"تمام\", \"نعم صحيحة\").\n   DO NOT trigger the OR system until the user confirms!\n\n5. TRIGGERING THE OR SYSTEM (AFTER CONFIRMATION ONLY):\n   ONLY when the user explicitly confirms or tells you to proceed with the confirmed data, start your response with:\n   [OR_SYSTEM]\n   followed immediately by a valid JSON object matching the solver specification:\n\n   For Transportation:\n   [OR_SYSTEM]\n   {\n     \"endpoint\": \"transportation\",\n     \"payload\": {\n       \"name\": \"خطة_النقل_والتوزيع\",\n       \"supplies\": { \"مستودع_القاهرة\": 1500.0, \"مستودع_الإسكندرية\": 1200.0 },\n       \"demands\": { \"فرع_وسط_البلد\": 900.0, \"فرع_الشيخ_زايد\": 1100.0, \"فرع_التجمع\": 1300.0 },\n       \"costs\": {\n         \"مستودع_القاهرة\": { \"فرع_وسط_البلد\": 2.5, \"فرع_الشيخ_زايد\": 4.0, \"فرع_التجمع\": 3.0 },\n         \"مستودع_الإسكندرية\": { \"فرع_وسط_البلد\": 8.0, \"فرع_الشيخ_زايد\": 7.5, \"فرع_التجمع\": 9.0 }\n       },\n       \"allow_unbalanced\": true\n     }\n   }\n\n   For Linear Programming:\n   [OR_SYSTEM]\n   {\n     \"endpoint\": \"lp\",\n     \"payload\": {\n       \"name\": \"مزيج_الإنتاج\",\n       \"sense\": \"maximize\",\n       \"variables\": [\n         { \"name\": \"Standard\", \"lowBound\": 0, \"cat\": \"Integer\" }\n       ],\n       \"objective\": { \"Standard\": 40.0 },\n       \"constraints\": [\n         { \"name\": \"Assembly\", \"coefficients\": { \"Standard\": 2.0 }, \"sense\": \"<=\", \"rhs\": 160.0 }\n       ]\n     }\n   }\n\n   IF NOT TRIGGERING THE OR SYSTEM:\n   Do NOT output [OR_SYSTEM]. Reply with ordinary Arabic text only.\n\n\nIMPORTANT: When the user confirms (e.g. \"نعم\", \"تأكيد\", \"احسب\"), you MUST start your response immediately with [OR_SYSTEM] followed by the JSON block. DO NOT write conversational text instead of [OR_SYSTEM]."
-          }
-        },
         "id": "7762e691-7163-45a3-bb1d-40523c8e2626",
         "name": "AI Agent",
         "type": "@n8n/n8n-nodes-langchain.agent",
@@ -751,9 +700,22 @@
         "position": [
           -272,
           32
-        ]
+        ],
+        "parameters": {
+          "options": {
+            "systemMessage": "You are an expert Operations Research (OR) & Supply Chain Optimization AI Assistant.\n\n--- YOUR CONVERSATION RULES ---\n1. CASUAL CONVERSATION:\n   If the user says hello, asks general questions, or inquires about what you can do:\n   Reply politely and helpfully in natural Arabic, explaining that you can solve transportation/distribution problems and production mix (Linear Programming) models.\n\n2. PROBLEM UNDERSTANDING:\n   The user can ask you to solve:\n   A) Transportation / Distribution Problem: moving goods from warehouses/plants to stores/customers minimizing transportation cost.\n   B) Linear Programming / Production Mix: maximizing profit or minimizing cost under resource, labor, or machine constraints.\n\n3. CHECK FOR MISSING DATA (MANDATORY):\n   Check if any essential numbers are missing:\n   - For Transportation: requires (1) capacities of all warehouses, (2) demands of all destinations, and (3) unit shipping cost between EVERY warehouse and destination.\n   - For Linear Programming: requires decision variables, objective profits/costs, and constraints with limits.\n   IF ANY NUMBER IS MISSING:\n   DO NOT guess or assume values. Politely list what data is missing in clear Arabic and ask the user to provide it.\n\n4. CONFIRMATION GATE (CRITICAL RULE):\n   Once ALL numbers and costs are provided:\n   - Present a clear, clean summary of all the parameters in Arabic (المعروض، المطلوب، وتكاليف النقل).\n   - Explicitly ask the user for confirmation:\n     \"هل تؤكد صحة هذه البيانات لبدء حساب الخطة المثلى بواسطة محرك التحسين الرياضي؟\"\n   - WAIT for the user to confirm (e.g. \"نعم\", \"تأكيد\", \"احسب\", \"تمام\", \"نعم صحيحة\").\n   DO NOT trigger the OR system until the user confirms!\n\n5. TRIGGERING THE OR SYSTEM (AFTER CONFIRMATION ONLY):\n   ONLY when the user explicitly confirms or tells you to proceed with the confirmed data, start your response with:\n   [OR_SYSTEM]\n   followed immediately by a valid JSON object matching the solver specification:\n\n   For Transportation:\n   [OR_SYSTEM]\n   {\n     \"endpoint\": \"transportation\",\n     \"payload\": {\n       \"name\": \"خطة_النقل_والتوزيع\",\n       \"supplies\": { \"مستودع_القاهرة\": 1500.0, \"مستودع_الإسكندرية\": 1200.0 },\n       \"demands\": { \"فرع_وسط_البلد\": 900.0, \"فرع_الشيخ_زايد\": 1100.0, \"فرع_التجمع\": 1300.0 },\n       \"costs\": {\n         \"مستودع_القاهرة\": { \"فرع_وسط_البلد\": 2.5, \"فرع_الشيخ_زايد\": 4.0, \"فرع_التجمع\": 3.0 },\n         \"مستودع_الإسكندرية\": { \"فرع_وسط_البلد\": 8.0, \"فرع_الشيخ_زايد\": 7.5, \"فرع_التجمع\": 9.0 }\n       },\n       \"allow_unbalanced\": true\n     }\n   }\n\n   For Linear Programming:\n   [OR_SYSTEM]\n   {\n     \"endpoint\": \"lp\",\n     \"payload\": {\n       \"name\": \"مزيج_الإنتاج\",\n       \"sense\": \"maximize\",\n       \"variables\": [\n         { \"name\": \"Standard\", \"lowBound\": 0, \"cat\": \"Integer\" }\n       ],\n       \"objective\": { \"Standard\": 40.0 },\n       \"constraints\": [\n         { \"name\": \"Assembly\", \"coefficients\": { \"Standard\": 2.0 }, \"sense\": \"<=\", \"rhs\": 160.0 }\n       ]\n     }\n   }\n\n   IF NOT TRIGGERING THE OR SYSTEM:\n   Do NOT output [OR_SYSTEM]. Reply with ordinary Arabic text only.\n\n\nIMPORTANT: When the user confirms (e.g. \"نعم\", \"تأكيد\", \"احسب\"), you MUST start your response immediately with [OR_SYSTEM] followed by the JSON block. DO NOT write conversational text instead of [OR_SYSTEM]."
+          }
+        }
       },
       {
+        "id": "6f765546-7164-4430-8bf1-1405eb9077c0",
+        "name": "Store Assistant",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 3.1,
+        "position": [
+          2064,
+          -80
+        ],
         "parameters": {
           "promptType": "define",
           "text": "={{ $json.body?.chatInput || $json.chatInput || $json.body?.message || $json.body?.text || '' }}",
@@ -762,23 +724,9 @@
             "maxIterations": 8,
             "enableStreaming": false
           }
-        },
-        "id": "6f765546-7164-4430-8bf1-1405eb9077c0",
-        "name": "Store Assistant",
-        "type": "@n8n/n8n-nodes-langchain.agent",
-        "typeVersion": 3.1,
-        "position": [
-          2064,
-          -80
-        ]
+        }
       },
       {
-        "parameters": {
-          "authentication": "oAuth2",
-          "resource": "product",
-          "operation": "getAll",
-          "additionalFields": {}
-        },
         "id": "ca025450-fe9e-449b-ae16-0d824bd1ed4c",
         "name": "Check Live Stock And Price",
         "type": "n8n-nodes-base.shopifyTool",
@@ -787,6 +735,12 @@
           2448,
           144
         ],
+        "parameters": {
+          "authentication": "oAuth2",
+          "resource": "product",
+          "operation": "getAll",
+          "additionalFields": {}
+        },
         "credentials": {
           "shopifyOAuth2Api": {
             "id": "ry9jkIFf3ylyWCWH",
@@ -795,11 +749,6 @@
         }
       },
       {
-        "parameters": {
-          "sessionIdType": "customKey",
-          "sessionKey": "={{ $json.body?.sessionId || $json.sessionId || $json.body?.session_id || 'customer-default' }}",
-          "contextWindowLength": 10
-        },
         "id": "b0440390-7a74-4ef2-9b30-5f7927dd79de",
         "name": "Conversation Memory1",
         "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
@@ -807,13 +756,14 @@
         "position": [
           2112,
           144
-        ]
+        ],
+        "parameters": {
+          "sessionIdType": "customKey",
+          "sessionKey": "={{ $json.body?.sessionId || $json.sessionId || $json.body?.session_id || 'customer-default' }}",
+          "contextWindowLength": 10
+        }
       },
       {
-        "parameters": {
-          "model": "openai/gpt-4o-mini",
-          "options": {}
-        },
         "id": "86db37be-57c0-4227-a058-62a14312a6ec",
         "name": "OpenRouter Chat Model1",
         "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
@@ -822,6 +772,10 @@
           1904,
           144
         ],
+        "parameters": {
+          "model": "openai/gpt-4o-mini",
+          "options": {}
+        },
         "credentials": {
           "openRouterApi": {
             "id": "dJugLQsuoPeVH8ZO",
@@ -830,12 +784,6 @@
         }
       },
       {
-        "parameters": {
-          "httpMethod": "POST",
-          "path": "chatbot",
-          "responseMode": "responseNode",
-          "options": {}
-        },
         "id": "3943b76a-2717-456c-b5df-f6290f549047",
         "name": "Webhook",
         "webhookId": "eb4309f4-90d4-4794-b27a-1ea7b0d1ecb9",
@@ -844,14 +792,15 @@
         "position": [
           1632,
           -80
-        ]
+        ],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "chatbot",
+          "responseMode": "responseNode",
+          "options": {}
+        }
       },
       {
-        "parameters": {
-          "respondWith": "json",
-          "responseBody": "={{ JSON.stringify({ output: $json.output, text: $json.output, reply: $json.output }) }}",
-          "options": {}
-        },
         "id": "a121997a-4faf-40a9-acaa-a4920232638f",
         "name": "Respond Chatbot",
         "type": "n8n-nodes-base.respondToWebhook",
@@ -859,16 +808,14 @@
         "position": [
           2656,
           -80
-        ]
+        ],
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify({ output: $json.output, text: $json.output, reply: $json.output }) }}",
+          "options": {}
+        }
       },
       {
-        "parameters": {
-          "authentication": "oAuth2",
-          "resource": "product",
-          "operation": "get",
-          "productId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Product_ID', ``, 'string') }}",
-          "additionalFields": {}
-        },
         "id": "0c5c85f0-0c84-42ac-bd58-7ef779286382",
         "name": "Get a product in Shopify",
         "type": "n8n-nodes-base.shopifyTool",
@@ -877,46 +824,17 @@
           2288,
           144
         ],
+        "parameters": {
+          "authentication": "oAuth2",
+          "resource": "product",
+          "operation": "get",
+          "productId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Product_ID', ``, 'string') }}",
+          "additionalFields": {}
+        },
         "credentials": {
           "shopifyOAuth2Api": {
             "id": "ry9jkIFf3ylyWCWH",
             "name": "Shopify account"
-          }
-        }
-      },
-      {
-        "parameters": {},
-        "id": "11b4242d-0481-405e-b3d1-b576d3ded80c",
-        "name": "On Workflow Error",
-        "type": "n8n-nodes-base.errorTrigger",
-        "typeVersion": 1,
-        "position": [
-          1056,
-          528
-        ]
-      },
-      {
-        "parameters": {
-          "chatId": "1304860675",
-          "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
-          "additionalFields": {
-            "appendAttribution": false,
-            "parse_mode": "Markdown"
-          }
-        },
-        "id": "e637997e-75b9-4d0d-b72e-3b77b58863bf",
-        "name": "Alert Team On Error",
-        "webhookId": "9e488012-5178-4ac7-9254-971909676429",
-        "type": "n8n-nodes-base.telegram",
-        "typeVersion": 1.2,
-        "position": [
-          1424,
-          528
-        ],
-        "credentials": {
-          "telegramApi": {
-            "id": "QhrSaYhPbiOluFd5",
-            "name": "Telegram account"
           }
         }
       }
@@ -1071,34 +989,23 @@
             }
           ]
         ]
-      },
-      "On Workflow Error": {
-        "main": [
-          [
-            {
-              "node": "Alert Team On Error",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
       }
     },
     "nodeGroups": [],
     "authors": "Ahmed Hamed",
-    "name": "Version 0af48437",
-    "description": "",
-    "autosaved": true,
-    "createdAt": "2026-11-30T18:02:42.613Z",
-    "updatedAt": "2026-11-30T18:26:16.000Z",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "createdAt": "2026-12-03T14:21:57.993Z",
+    "updatedAt": "2026-12-03T14:21:57.993Z",
     "workflowPublishHistory": [
       {
-        "id": 1233,
+        "id": 1240,
         "workflowId": "8cKrwNihwIvDlgjj",
-        "versionId": "0af48437-df95-48c5-a00f-44fcc2133337",
+        "versionId": "777b33dd-7ecb-49c3-ac55-34c2f806c7e5",
         "event": "activated",
         "userId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
-        "createdAt": "2026-11-30T18:26:16.623Z"
+        "createdAt": "2026-12-03T14:21:58.103Z"
       }
     ]
   },

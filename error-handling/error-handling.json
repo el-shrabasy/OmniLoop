@@ -2,17 +2,154 @@
   "id": "awUXnr14rarvgPJs",
   "name": "Error handling",
   "description": null,
-  "active": false,
-  "activeVersionId": null,
+  "active": true,
+  "activeVersionId": "5f58e82b-b3e1-4ba6-bbf4-56fb735c18ba",
   "createdAt": "2026-11-30T18:07:45.288Z",
-  "updatedAt": "2026-11-30T18:07:45.288Z",
+  "updatedAt": "2026-12-03T14:21:54.139Z",
   "isArchived": false,
-  "versionId": "4224c266-751d-4c62-8cd7-3e2fe83f31ce",
-  "versionCounter": 1,
+  "versionId": "5f58e82b-b3e1-4ba6-bbf4-56fb735c18ba",
+  "versionCounter": 2,
   "sourceWorkflowId": null,
   "triggerCount": 0,
-  "nodes": [],
-  "connections": {},
+  "nodes": [
+    {
+      "id": "eh-sticky-guide",
+      "name": "Error Handling Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -40
+      ],
+      "parameters": {
+        "content": "## Centralized Error Handling\\nTriggered automatically via `settings.errorWorkflow` across all 7 active workflows in **Project collection**.\\n1. Normalizes & classifies severity + impacted integration\\n2. Logs to `Shoe Store Database - reviewed` (`Errors` tab, continue-on-fail)\\n3. Alerts team on Telegram with direct execution link",
+        "height": 220,
+        "width": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "eh-error-trigger",
+      "name": "On Any Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "eh-normalize-classify",
+      "name": "Normalize & Classify Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first()?.json || {};\nconst wf = item.workflow || {};\nconst exec = item.execution || {};\nconst err = exec.error || {};\n\nconst workflowId = wf.id || \"unknown\";\nconst workflowName = wf.name || \"Unknown Workflow\";\nconst executionId = exec.id || \"unknown\";\nconst executionUrl = exec.url || `https://18.212.161.38.sslip.io/workflow/${workflowId}/executions/${executionId}`;\nconst executionMode = exec.mode || \"unknown\";\nconst failedNode = exec.lastNodeExecuted || \"Unknown Node\";\nconst rawMessage = String(err.message || err.description || \"Unknown error\");\nconst rawStack = String(err.stack || \"\").slice(0, 600);\n\nconst criticalIds = new Set([\n  \"qmbuj7w2PzzqXRUx\", // Confirmation & creating waybill\n  \"OKoOfCiDI0lpDz8C\", // Returned\n  \"kJ44fl198FpDxmnM\", // Shopify part\n  \"4z6jCYuhSQH9dVGC\"  // Tracking flow\n]);\nconst highIds = new Set([\n  \"r8frdiuIBQ0ABnZM\", // Supply chain\n  \"ig4FAwYCz599Er8X\"  // shipping company\n]);\n\nlet severity = \"MEDIUM\";\nlet emoji = \"🟡\";\nif (criticalIds.has(workflowId)) {\n  severity = \"CRITICAL\";\n  emoji = \"🔴\";\n} else if (highIds.has(workflowId)) {\n  severity = \"HIGH\";\n  emoji = \"🟠\";\n}\n\nconst nodeLower = failedNode.toLowerCase();\nconst msgLower = rawMessage.toLowerCase();\nlet integration = \"n8n / Code\";\nif (nodeLower.includes(\"sheet\") || msgLower.includes(\"sheets\") || msgLower.includes(\"spreadsheet\")) {\n  integration = \"Google Sheets\";\n} else if (nodeLower.includes(\"shopify\") || msgLower.includes(\"shopify\")) {\n  integration = \"Shopify\";\n} else if (nodeLower.includes(\"evolution\") || nodeLower.includes(\"whatsapp\") || nodeLower.includes(\"survey\") || nodeLower.includes(\"notification\") || nodeLower.includes(\"send text\")) {\n  integration = \"Evolution API (WhatsApp)\";\n} else if (nodeLower.includes(\"telegram\") || nodeLower.includes(\"tg\")) {\n  integration = \"Telegram\";\n} else if (nodeLower.includes(\"or engine\") || msgLower.includes(\"8000\") || msgLower.includes(\"optimize\")) {\n  integration = \"OR Engine (Docker)\";\n} else if (nodeLower.includes(\"openrouter\") || nodeLower.includes(\"agent\") || nodeLower.includes(\"assistant\") || nodeLower.includes(\"gemini\") || nodeLower.includes(\"ocr\")) {\n  integration = \"AI / LLM\";\n} else if (nodeLower.includes(\"bosta\") || nodeLower.includes(\"courier\") || nodeLower.includes(\"webhook\") || nodeLower.includes(\"waybill\")) {\n  integration = \"Courier / Webhook\";\n}\n\nconst shortMessage = rawMessage.length > 500 ? rawMessage.slice(0, 500) + \"...\" : rawMessage;\nconst timestamp = new Date().toISOString();\n\nconst telegramMessage = [\n  `${emoji} [${severity}] Workflow Failed`,\n  `Workflow: ${workflowName} (${workflowId})`,\n  `Failed Node: ${failedNode}`,\n  `Integration: ${integration}`,\n  `Mode: ${executionMode}`,\n  `Error: ${shortMessage}`,\n  `Execution: ${executionUrl}`\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    timestamp,\n    severity,\n    workflow_id: workflowId,\n    workflow_name: workflowName,\n    execution_id: executionId,\n    execution_url: executionUrl,\n    execution_mode: executionMode,\n    failed_node: failedNode,\n    integration,\n    error_message: shortMessage,\n    error_stack: rawStack,\n    telegram_message: telegramMessage\n  }\n}];"
+      }
+    },
+    {
+      "id": "eh-log-sheet",
+      "name": "Log Error to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        740,
+        240
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "id",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Errors",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "eh-alert-telegram",
+      "name": "Alert Team (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1020,
+        240
+      ],
+      "parameters": {
+        "chatId": "1304860675",
+        "text": "={{ $('Normalize & Classify Error').item.json.telegram_message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "QhrSaYhPbiOluFd5",
+          "name": "Telegram account"
+        }
+      },
+      "webhookId": "d57c9822-9d21-4edc-b8c0-210d2023cb62"
+    }
+  ],
+  "connections": {
+    "On Any Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Classify Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Classify Error": {
+      "main": [
+        [
+          {
+            "node": "Log Error to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Alert Team (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
   "nodeGroups": [],
   "settings": {
     "executionOrder": "v1",
@@ -43,7 +180,166 @@
       "updatedAt": "2026-11-30T18:07:45.291Z"
     }
   ],
-  "activeVersion": null,
+  "activeVersion": {
+    "versionId": "5f58e82b-b3e1-4ba6-bbf4-56fb735c18ba",
+    "workflowId": "awUXnr14rarvgPJs",
+    "nodes": [
+      {
+        "id": "eh-sticky-guide",
+        "name": "Error Handling Guide",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          180,
+          -40
+        ],
+        "parameters": {
+          "content": "## Centralized Error Handling\\nTriggered automatically via `settings.errorWorkflow` across all 7 active workflows in **Project collection**.\\n1. Normalizes & classifies severity + impacted integration\\n2. Logs to `Shoe Store Database - reviewed` (`Errors` tab, continue-on-fail)\\n3. Alerts team on Telegram with direct execution link",
+          "height": 220,
+          "width": 520,
+          "color": 3
+        }
+      },
+      {
+        "id": "eh-error-trigger",
+        "name": "On Any Workflow Error",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeVersion": 1,
+        "position": [
+          200,
+          240
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "eh-normalize-classify",
+        "name": "Normalize & Classify Error",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          460,
+          240
+        ],
+        "parameters": {
+          "jsCode": "const item = $input.first()?.json || {};\nconst wf = item.workflow || {};\nconst exec = item.execution || {};\nconst err = exec.error || {};\n\nconst workflowId = wf.id || \"unknown\";\nconst workflowName = wf.name || \"Unknown Workflow\";\nconst executionId = exec.id || \"unknown\";\nconst executionUrl = exec.url || `https://18.212.161.38.sslip.io/workflow/${workflowId}/executions/${executionId}`;\nconst executionMode = exec.mode || \"unknown\";\nconst failedNode = exec.lastNodeExecuted || \"Unknown Node\";\nconst rawMessage = String(err.message || err.description || \"Unknown error\");\nconst rawStack = String(err.stack || \"\").slice(0, 600);\n\nconst criticalIds = new Set([\n  \"qmbuj7w2PzzqXRUx\", // Confirmation & creating waybill\n  \"OKoOfCiDI0lpDz8C\", // Returned\n  \"kJ44fl198FpDxmnM\", // Shopify part\n  \"4z6jCYuhSQH9dVGC\"  // Tracking flow\n]);\nconst highIds = new Set([\n  \"r8frdiuIBQ0ABnZM\", // Supply chain\n  \"ig4FAwYCz599Er8X\"  // shipping company\n]);\n\nlet severity = \"MEDIUM\";\nlet emoji = \"🟡\";\nif (criticalIds.has(workflowId)) {\n  severity = \"CRITICAL\";\n  emoji = \"🔴\";\n} else if (highIds.has(workflowId)) {\n  severity = \"HIGH\";\n  emoji = \"🟠\";\n}\n\nconst nodeLower = failedNode.toLowerCase();\nconst msgLower = rawMessage.toLowerCase();\nlet integration = \"n8n / Code\";\nif (nodeLower.includes(\"sheet\") || msgLower.includes(\"sheets\") || msgLower.includes(\"spreadsheet\")) {\n  integration = \"Google Sheets\";\n} else if (nodeLower.includes(\"shopify\") || msgLower.includes(\"shopify\")) {\n  integration = \"Shopify\";\n} else if (nodeLower.includes(\"evolution\") || nodeLower.includes(\"whatsapp\") || nodeLower.includes(\"survey\") || nodeLower.includes(\"notification\") || nodeLower.includes(\"send text\")) {\n  integration = \"Evolution API (WhatsApp)\";\n} else if (nodeLower.includes(\"telegram\") || nodeLower.includes(\"tg\")) {\n  integration = \"Telegram\";\n} else if (nodeLower.includes(\"or engine\") || msgLower.includes(\"8000\") || msgLower.includes(\"optimize\")) {\n  integration = \"OR Engine (Docker)\";\n} else if (nodeLower.includes(\"openrouter\") || nodeLower.includes(\"agent\") || nodeLower.includes(\"assistant\") || nodeLower.includes(\"gemini\") || nodeLower.includes(\"ocr\")) {\n  integration = \"AI / LLM\";\n} else if (nodeLower.includes(\"bosta\") || nodeLower.includes(\"courier\") || nodeLower.includes(\"webhook\") || nodeLower.includes(\"waybill\")) {\n  integration = \"Courier / Webhook\";\n}\n\nconst shortMessage = rawMessage.length > 500 ? rawMessage.slice(0, 500) + \"...\" : rawMessage;\nconst timestamp = new Date().toISOString();\n\nconst telegramMessage = [\n  `${emoji} [${severity}] Workflow Failed`,\n  `Workflow: ${workflowName} (${workflowId})`,\n  `Failed Node: ${failedNode}`,\n  `Integration: ${integration}`,\n  `Mode: ${executionMode}`,\n  `Error: ${shortMessage}`,\n  `Execution: ${executionUrl}`\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    timestamp,\n    severity,\n    workflow_id: workflowId,\n    workflow_name: workflowName,\n    execution_id: executionId,\n    execution_url: executionUrl,\n    execution_mode: executionMode,\n    failed_node: failedNode,\n    integration,\n    error_message: shortMessage,\n    error_stack: rawStack,\n    telegram_message: telegramMessage\n  }\n}];"
+        }
+      },
+      {
+        "id": "eh-log-sheet",
+        "name": "Log Error to Sheet",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "onError": "continueRegularOutput",
+        "position": [
+          740,
+          240
+        ],
+        "parameters": {
+          "operation": "append",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "id",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Errors",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "autoMapInputData",
+            "value": {},
+            "matchingColumns": [],
+            "schema": []
+          },
+          "options": {}
+        },
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "id": "eh-alert-telegram",
+        "name": "Alert Team (Telegram)",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1020,
+          240
+        ],
+        "parameters": {
+          "chatId": "1304860675",
+          "text": "={{ $('Normalize & Classify Error').item.json.telegram_message }}",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        },
+        "credentials": {
+          "telegramApi": {
+            "id": "QhrSaYhPbiOluFd5",
+            "name": "Telegram account"
+          }
+        },
+        "webhookId": "d57c9822-9d21-4edc-b8c0-210d2023cb62"
+      }
+    ],
+    "connections": {
+      "On Any Workflow Error": {
+        "main": [
+          [
+            {
+              "node": "Normalize & Classify Error",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalize & Classify Error": {
+        "main": [
+          [
+            {
+              "node": "Log Error to Sheet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Log Error to Sheet": {
+        "main": [
+          [
+            {
+              "node": "Alert Team (Telegram)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [],
+    "authors": "Ahmed Hamed",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "createdAt": "2026-12-03T14:21:54.141Z",
+    "updatedAt": "2026-12-03T14:21:54.141Z",
+    "workflowPublishHistory": [
+      {
+        "id": 1236,
+        "workflowId": "awUXnr14rarvgPJs",
+        "versionId": "5f58e82b-b3e1-4ba6-bbf4-56fb735c18ba",
+        "event": "activated",
+        "userId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
+        "createdAt": "2026-12-03T14:21:54.755Z"
+      }
+    ]
+  },
   "parentFolder": {
     "id": "ahju6qKGMENTssDl",
     "name": "Project collection",

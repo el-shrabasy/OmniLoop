@@ -3,17 +3,16 @@
   "name": "shipping company",
   "description": null,
   "active": true,
-  "activeVersionId": "5b26e318-0df0-4ef4-b5f3-3bb53d03b5ac",
+  "activeVersionId": "1619c536-313c-460f-a935-6d249abd4516",
   "createdAt": "2026-11-30T17:58:26.318Z",
-  "updatedAt": "2026-11-30T18:03:28.577Z",
+  "updatedAt": "2026-12-03T14:22:00.405Z",
   "isArchived": false,
-  "versionId": "5b26e318-0df0-4ef4-b5f3-3bb53d03b5ac",
-  "versionCounter": 7,
+  "versionId": "1619c536-313c-460f-a935-6d249abd4516",
+  "versionCounter": 8,
   "sourceWorkflowId": null,
   "triggerCount": 2,
   "nodes": [
     {
-      "parameters": {},
       "id": "739db5e7-67e6-4e8a-9cce-aabcd972ae71",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
@@ -21,14 +20,10 @@
       "position": [
         -496,
         -128
-      ]
+      ],
+      "parameters": {}
     },
     {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "simulate-tracking",
-        "options": {}
-      },
       "id": "a76fb058-3ca7-42a8-beb3-73040db158b7",
       "name": "Simulate Tracking Webhook",
       "webhookId": "simulate-tracking-wh",
@@ -37,12 +32,14 @@
       "position": [
         -496,
         48
-      ]
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "simulate-tracking",
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const input = $input.item.json.body || $input.item.json || {};\nconst trackingNumber = input.tracking_number || input.trackingNumber || 'BST-2026-1008';\nconst orderId = input.order_id || input.orderId || '#1008';\n\n// Bosta Status Adapter codes: 21=picked_up, 30=in_transit, 41=out_for_delivery, 45=delivered\nconst stages = [\n  { state: 21, label: 'picked_up', zone: 'Cairo Hub', trackingNumber, orderId },\n  { state: 30, label: 'in_transit', zone: 'Giza Sorting Center', trackingNumber, orderId },\n  { state: 41, label: 'out_for_delivery', zone: 'Maadi Courier', trackingNumber, orderId },\n  { state: 45, label: 'delivered', zone: 'Customer Address', trackingNumber, orderId }\n];\n\nreturn [{ json: { trackingNumber, orderId, stages } }];"
-      },
       "id": "8cc1012f-fa4f-4bed-ac31-37b8fd421bed",
       "name": "Build Tracking Stages",
       "type": "n8n-nodes-base.code",
@@ -50,13 +47,12 @@
       "position": [
         -256,
         -48
-      ]
+      ],
+      "parameters": {
+        "jsCode": "const input = $input.item.json.body || $input.item.json || {};\nconst trackingNumber = input.tracking_number || input.trackingNumber || 'BST-2026-1008';\nconst orderId = input.order_id || input.orderId || '#1008';\n\n// Bosta Status Adapter codes: 21=picked_up, 30=in_transit, 41=out_for_delivery, 45=delivered\nconst stages = [\n  { state: 21, label: 'picked_up', zone: 'Cairo Hub', trackingNumber, orderId },\n  { state: 30, label: 'in_transit', zone: 'Giza Sorting Center', trackingNumber, orderId },\n  { state: 41, label: 'out_for_delivery', zone: 'Maadi Courier', trackingNumber, orderId },\n  { state: 45, label: 'delivered', zone: 'Customer Address', trackingNumber, orderId }\n];\n\nreturn [{ json: { trackingNumber, orderId, stages } }];"
+      }
     },
     {
-      "parameters": {
-        "fieldToSplitOut": "stages",
-        "options": {}
-      },
       "id": "e9459108-f19c-4528-b3e2-887f01f1d18e",
       "name": "Split Stages",
       "type": "n8n-nodes-base.splitOut",
@@ -64,12 +60,13 @@
       "position": [
         -32,
         -48
-      ]
+      ],
+      "parameters": {
+        "fieldToSplitOut": "stages",
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "options": {}
-      },
       "id": "9602b89c-17bf-4a30-913a-287f5cce885c",
       "name": "Loop Over Stages",
       "type": "n8n-nodes-base.splitInBatches",
@@ -77,9 +74,21 @@
       "position": [
         192,
         -48
-      ]
+      ],
+      "parameters": {
+        "options": {}
+      }
     },
     {
+      "id": "b8abae0a-99df-468a-857b-64c542379fd0",
+      "name": "Send Status to Bosta Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        432,
+        -32
+      ],
       "parameters": {
         "method": "POST",
         "url": "https://18.212.161.38.sslip.io/webhook/bosta-webhook",
@@ -90,26 +99,14 @@
         "jsonBody": "={{ JSON.stringify({ trackingNumber: $json.trackingNumber, orderId: $json.orderId, state: { code: $json.state, value: $json.label }, zone: $json.zone, timestamp: $now.toISO() }) }}",
         "options": {}
       },
-      "id": "b8abae0a-99df-468a-857b-64c542379fd0",
-      "name": "Send Status to Bosta Webhook",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        432,
-        -32
-      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "me4N24DDG6OonCrd",
           "name": "Header Auth account"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
-      "parameters": {
-        "amount": 10
-      },
       "id": "8cb15b61-cc0e-452b-a180-231bf10f96c3",
       "name": "Wait 1 Minute",
       "webhookId": "ts-wait-1min",
@@ -118,15 +115,12 @@
       "position": [
         640,
         -32
-      ]
+      ],
+      "parameters": {
+        "amount": 10
+      }
     },
     {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "virtual-courier-bosta",
-        "responseMode": "responseNode",
-        "options": {}
-      },
       "id": "c74203fe-ed5c-4eff-ab5d-734f5ad63f44",
       "name": "Courier Webhook",
       "webhookId": "virtual-courier-bosta-wh",
@@ -135,12 +129,15 @@
       "position": [
         -448,
         400
-      ]
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "virtual-courier-bosta",
+        "responseMode": "responseNode",
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const body = $input.item.json.body || $input.item.json;\nconst orderId = String(body.order_id || body.Order_ID || '').trim();\nconst cleanId = orderId.replace('#', '') || String(Date.now()).slice(-4);\nconst customerName = body.customer_name || body.Customer_Name || 'عميلنا العزيز';\nconst rawPhone = String(body.phone || body.Phone || '').replace(/[^0-9]/g, '');\nconst address = body.address || body.Address || '';\nconst productName = body.product_name || body.Product_Name || '';\nconst size = body.size || body.Size || '';\nconst qty = Number(body.quantity || body.Quantity || 1);\nconst total = body.total_amount || body.Total_Amount || '';\n\n// Normalize Egypt phone for WhatsApp\nlet waPhone = rawPhone;\nif (waPhone.startsWith('01') && waPhone.length === 11) {\n  waPhone = '+2' + waPhone;\n} else if (waPhone.startsWith('20') && waPhone.length === 12) {\n  waPhone = '+' + waPhone;\n} else if (waPhone && !waPhone.startsWith('+')) {\n  waPhone = '+' + waPhone;\n}\n\nconst trackingNumber = body.tracking_number || `BST-2026-${cleanId}`;\nconst waybillUrl = `https://bosta.co/tracking-simulator?b=${trackingNumber}`;\n\nreturn [{\n  json: {\n    success: true,\n    order_id: orderId || `#${cleanId}`,\n    tracking_number: trackingNumber,\n    waybill_url: waybillUrl,\n    carrier: 'bosta',\n    status: 'Waybill Created',\n    customer_name: customerName,\n    customer_wa_phone: waPhone,\n    owner_wa_phone: '+201006193690',\n    address,\n    product_name: productName,\n    size,\n    quantity: qty,\n    total_amount: total,\n    created_at: new Date().toISOString()\n  }\n}];"
-      },
       "id": "35a9510b-8c54-483c-b190-8f1631b3e022",
       "name": "Create Virtual Waybill",
       "type": "n8n-nodes-base.code",
@@ -148,9 +145,21 @@
       "position": [
         -208,
         400
-      ]
+      ],
+      "parameters": {
+        "jsCode": "const body = $input.item.json.body || $input.item.json;\nconst orderId = String(body.order_id || body.Order_ID || '').trim();\nconst cleanId = orderId.replace('#', '') || String(Date.now()).slice(-4);\nconst customerName = body.customer_name || body.Customer_Name || 'عميلنا العزيز';\nconst rawPhone = String(body.phone || body.Phone || '').replace(/[^0-9]/g, '');\nconst address = body.address || body.Address || '';\nconst productName = body.product_name || body.Product_Name || '';\nconst size = body.size || body.Size || '';\nconst qty = Number(body.quantity || body.Quantity || 1);\nconst total = body.total_amount || body.Total_Amount || '';\n\n// Normalize Egypt phone for WhatsApp\nlet waPhone = rawPhone;\nif (waPhone.startsWith('01') && waPhone.length === 11) {\n  waPhone = '+2' + waPhone;\n} else if (waPhone.startsWith('20') && waPhone.length === 12) {\n  waPhone = '+' + waPhone;\n} else if (waPhone && !waPhone.startsWith('+')) {\n  waPhone = '+' + waPhone;\n}\n\nconst trackingNumber = body.tracking_number || `BST-2026-${cleanId}`;\nconst waybillUrl = `https://bosta.co/tracking-simulator?b=${trackingNumber}`;\n\nreturn [{\n  json: {\n    success: true,\n    order_id: orderId || `#${cleanId}`,\n    tracking_number: trackingNumber,\n    waybill_url: waybillUrl,\n    carrier: 'bosta',\n    status: 'Waybill Created',\n    customer_name: customerName,\n    customer_wa_phone: waPhone,\n    owner_wa_phone: '+201006193690',\n    address,\n    product_name: productName,\n    size,\n    quantity: qty,\n    total_amount: total,\n    created_at: new Date().toISOString()\n  }\n}];"
+      }
     },
     {
+      "id": "f56da270-5aa5-41ff-a21c-c99a07843de9",
+      "name": "Notify Customer (WhatsApp)",
+      "type": "n8n-nodes-evolution-api-english.evolutionApi",
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "position": [
+        192,
+        304
+      ],
       "parameters": {
         "resource": "messages-api",
         "instanceName": "AUTO",
@@ -158,23 +167,23 @@
         "messageText": "=🚚 تم شحن طلبك بنجاح!\n\nأهلاً {{ $json.customer_name }} 👋\nتم إنشاء بوليصة الشحن لطلبك رقم {{ $json.order_id }} عبر شركة بوسطة.\n\n📦 رقم التتبع: {{ $json.tracking_number }}\n🔗 رابط البوليصة: {{ $json.waybill_url }}\n📍 العنوان: {{ $json.address }}\n\nشكراً لتسوقك معنا 🙏",
         "options_message": {}
       },
-      "id": "f56da270-5aa5-41ff-a21c-c99a07843de9",
-      "name": "Notify Customer (WhatsApp)",
-      "type": "n8n-nodes-evolution-api-english.evolutionApi",
-      "typeVersion": 1,
-      "position": [
-        192,
-        304
-      ],
       "credentials": {
         "evolutionApi": {
           "id": "NhDRBWzYdvdCt5BD",
           "name": "Evolution account"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
+      "id": "55382adc-606c-4703-bc8f-4caf34626970",
+      "name": "Notify Owner (WhatsApp)",
+      "type": "n8n-nodes-evolution-api-english.evolutionApi",
+      "typeVersion": 1,
+      "onError": "continueRegularOutput",
+      "position": [
+        192,
+        496
+      ],
       "parameters": {
         "resource": "messages-api",
         "instanceName": "AUTO",
@@ -182,28 +191,14 @@
         "messageText": "=📦 إشعار شحن جديد (بوسطة)\n\nرقم الطلب: {{ $json.order_id }}\nالعميل: {{ $json.customer_name }} ({{ $json.customer_wa_phone }})\nرقم التتبع: {{ $json.tracking_number }}\nالحالة: {{ $json.status }}\nالبوليصة: {{ $json.waybill_url }}",
         "options_message": {}
       },
-      "id": "55382adc-606c-4703-bc8f-4caf34626970",
-      "name": "Notify Owner (WhatsApp)",
-      "type": "n8n-nodes-evolution-api-english.evolutionApi",
-      "typeVersion": 1,
-      "position": [
-        192,
-        496
-      ],
       "credentials": {
         "evolutionApi": {
           "id": "NhDRBWzYdvdCt5BD",
           "name": "Evolution account"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ success: $('Create Virtual Waybill').item.json.success, order_id: $('Create Virtual Waybill').item.json.order_id, tracking_number: $('Create Virtual Waybill').item.json.tracking_number, waybill_url: $('Create Virtual Waybill').item.json.waybill_url, carrier: $('Create Virtual Waybill').item.json.carrier, status: $('Create Virtual Waybill').item.json.status }) }}",
-        "options": {}
-      },
       "id": "a77c7e28-6bfe-4148-8b00-3d8e0f47e6e4",
       "name": "Respond Waybill JSON",
       "type": "n8n-nodes-base.respondToWebhook",
@@ -211,15 +206,14 @@
       "position": [
         496,
         304
-      ]
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: $('Create Virtual Waybill').item.json.success, order_id: $('Create Virtual Waybill').item.json.order_id, tracking_number: $('Create Virtual Waybill').item.json.tracking_number, waybill_url: $('Create Virtual Waybill').item.json.waybill_url, carrier: $('Create Virtual Waybill').item.json.carrier, status: $('Create Virtual Waybill').item.json.status }) }}",
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "content": "TRACKING",
-        "height": 464,
-        "width": 1792,
-        "color": "#3D7B3E"
-      },
       "id": "6f6fd93c-f2c1-47dc-8037-9c0078a2c375",
       "name": "Sticky Note7",
       "type": "n8n-nodes-base.stickyNote",
@@ -227,15 +221,15 @@
       "position": [
         -576,
         -208
-      ]
+      ],
+      "parameters": {
+        "content": "TRACKING",
+        "height": 464,
+        "width": 1792,
+        "color": "#3D7B3E"
+      }
     },
     {
-      "parameters": {
-        "content": "make order",
-        "height": 352,
-        "width": 1798,
-        "color": 3
-      },
       "id": "13230841-3f69-4d87-9037-986361c96435",
       "name": "Sticky Note9",
       "type": "n8n-nodes-base.stickyNote",
@@ -243,42 +237,12 @@
       "position": [
         -576,
         288
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "0c7d7043-225c-4d29-b7de-3680498c1bfe",
-      "name": "On Workflow Error",
-      "type": "n8n-nodes-base.errorTrigger",
-      "typeVersion": 1,
-      "position": [
-        576,
-        480
-      ]
-    },
-    {
-      "parameters": {
-        "chatId": "1304860675",
-        "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
-        "additionalFields": {
-          "appendAttribution": false,
-          "parse_mode": "Markdown"
-        }
-      },
-      "id": "56329839-f62f-430f-a981-ea48464990b5",
-      "name": "Alert Team On Error",
-      "webhookId": "9e488012-5178-4ac7-9254-971909676429",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
-      "position": [
-        1008,
-        480
       ],
-      "credentials": {
-        "telegramApi": {
-          "id": "QhrSaYhPbiOluFd5",
-          "name": "Telegram account"
-        }
+      "parameters": {
+        "content": "make order",
+        "height": 352,
+        "width": 1798,
+        "color": 3
       }
     }
   ],
@@ -398,24 +362,14 @@
           }
         ]
       ]
-    },
-    "On Workflow Error": {
-      "main": [
-        [
-          {
-            "node": "Alert Team On Error",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
     }
   },
   "nodeGroups": [],
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "awUXnr14rarvgPJs"
   },
   "staticData": null,
   "pinData": {},
@@ -442,11 +396,10 @@
     }
   ],
   "activeVersion": {
-    "versionId": "5b26e318-0df0-4ef4-b5f3-3bb53d03b5ac",
+    "versionId": "1619c536-313c-460f-a935-6d249abd4516",
     "workflowId": "ig4FAwYCz599Er8X",
     "nodes": [
       {
-        "parameters": {},
         "id": "739db5e7-67e6-4e8a-9cce-aabcd972ae71",
         "name": "Manual Trigger",
         "type": "n8n-nodes-base.manualTrigger",
@@ -454,14 +407,10 @@
         "position": [
           -496,
           -128
-        ]
+        ],
+        "parameters": {}
       },
       {
-        "parameters": {
-          "httpMethod": "POST",
-          "path": "simulate-tracking",
-          "options": {}
-        },
         "id": "a76fb058-3ca7-42a8-beb3-73040db158b7",
         "name": "Simulate Tracking Webhook",
         "webhookId": "simulate-tracking-wh",
@@ -470,12 +419,14 @@
         "position": [
           -496,
           48
-        ]
+        ],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "simulate-tracking",
+          "options": {}
+        }
       },
       {
-        "parameters": {
-          "jsCode": "const input = $input.item.json.body || $input.item.json || {};\nconst trackingNumber = input.tracking_number || input.trackingNumber || 'BST-2026-1008';\nconst orderId = input.order_id || input.orderId || '#1008';\n\n// Bosta Status Adapter codes: 21=picked_up, 30=in_transit, 41=out_for_delivery, 45=delivered\nconst stages = [\n  { state: 21, label: 'picked_up', zone: 'Cairo Hub', trackingNumber, orderId },\n  { state: 30, label: 'in_transit', zone: 'Giza Sorting Center', trackingNumber, orderId },\n  { state: 41, label: 'out_for_delivery', zone: 'Maadi Courier', trackingNumber, orderId },\n  { state: 45, label: 'delivered', zone: 'Customer Address', trackingNumber, orderId }\n];\n\nreturn [{ json: { trackingNumber, orderId, stages } }];"
-        },
         "id": "8cc1012f-fa4f-4bed-ac31-37b8fd421bed",
         "name": "Build Tracking Stages",
         "type": "n8n-nodes-base.code",
@@ -483,13 +434,12 @@
         "position": [
           -256,
           -48
-        ]
+        ],
+        "parameters": {
+          "jsCode": "const input = $input.item.json.body || $input.item.json || {};\nconst trackingNumber = input.tracking_number || input.trackingNumber || 'BST-2026-1008';\nconst orderId = input.order_id || input.orderId || '#1008';\n\n// Bosta Status Adapter codes: 21=picked_up, 30=in_transit, 41=out_for_delivery, 45=delivered\nconst stages = [\n  { state: 21, label: 'picked_up', zone: 'Cairo Hub', trackingNumber, orderId },\n  { state: 30, label: 'in_transit', zone: 'Giza Sorting Center', trackingNumber, orderId },\n  { state: 41, label: 'out_for_delivery', zone: 'Maadi Courier', trackingNumber, orderId },\n  { state: 45, label: 'delivered', zone: 'Customer Address', trackingNumber, orderId }\n];\n\nreturn [{ json: { trackingNumber, orderId, stages } }];"
+        }
       },
       {
-        "parameters": {
-          "fieldToSplitOut": "stages",
-          "options": {}
-        },
         "id": "e9459108-f19c-4528-b3e2-887f01f1d18e",
         "name": "Split Stages",
         "type": "n8n-nodes-base.splitOut",
@@ -497,12 +447,13 @@
         "position": [
           -32,
           -48
-        ]
+        ],
+        "parameters": {
+          "fieldToSplitOut": "stages",
+          "options": {}
+        }
       },
       {
-        "parameters": {
-          "options": {}
-        },
         "id": "9602b89c-17bf-4a30-913a-287f5cce885c",
         "name": "Loop Over Stages",
         "type": "n8n-nodes-base.splitInBatches",
@@ -510,9 +461,21 @@
         "position": [
           192,
           -48
-        ]
+        ],
+        "parameters": {
+          "options": {}
+        }
       },
       {
+        "id": "b8abae0a-99df-468a-857b-64c542379fd0",
+        "name": "Send Status to Bosta Webhook",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "onError": "continueRegularOutput",
+        "position": [
+          432,
+          -32
+        ],
         "parameters": {
           "method": "POST",
           "url": "https://18.212.161.38.sslip.io/webhook/bosta-webhook",
@@ -523,26 +486,14 @@
           "jsonBody": "={{ JSON.stringify({ trackingNumber: $json.trackingNumber, orderId: $json.orderId, state: { code: $json.state, value: $json.label }, zone: $json.zone, timestamp: $now.toISO() }) }}",
           "options": {}
         },
-        "id": "b8abae0a-99df-468a-857b-64c542379fd0",
-        "name": "Send Status to Bosta Webhook",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.2,
-        "position": [
-          432,
-          -32
-        ],
         "credentials": {
           "httpHeaderAuth": {
             "id": "me4N24DDG6OonCrd",
             "name": "Header Auth account"
           }
-        },
-        "onError": "continueRegularOutput"
+        }
       },
       {
-        "parameters": {
-          "amount": 10
-        },
         "id": "8cb15b61-cc0e-452b-a180-231bf10f96c3",
         "name": "Wait 1 Minute",
         "webhookId": "ts-wait-1min",
@@ -551,15 +502,12 @@
         "position": [
           640,
           -32
-        ]
+        ],
+        "parameters": {
+          "amount": 10
+        }
       },
       {
-        "parameters": {
-          "httpMethod": "POST",
-          "path": "virtual-courier-bosta",
-          "responseMode": "responseNode",
-          "options": {}
-        },
         "id": "c74203fe-ed5c-4eff-ab5d-734f5ad63f44",
         "name": "Courier Webhook",
         "webhookId": "virtual-courier-bosta-wh",
@@ -568,12 +516,15 @@
         "position": [
           -448,
           400
-        ]
+        ],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "virtual-courier-bosta",
+          "responseMode": "responseNode",
+          "options": {}
+        }
       },
       {
-        "parameters": {
-          "jsCode": "const body = $input.item.json.body || $input.item.json;\nconst orderId = String(body.order_id || body.Order_ID || '').trim();\nconst cleanId = orderId.replace('#', '') || String(Date.now()).slice(-4);\nconst customerName = body.customer_name || body.Customer_Name || 'عميلنا العزيز';\nconst rawPhone = String(body.phone || body.Phone || '').replace(/[^0-9]/g, '');\nconst address = body.address || body.Address || '';\nconst productName = body.product_name || body.Product_Name || '';\nconst size = body.size || body.Size || '';\nconst qty = Number(body.quantity || body.Quantity || 1);\nconst total = body.total_amount || body.Total_Amount || '';\n\n// Normalize Egypt phone for WhatsApp\nlet waPhone = rawPhone;\nif (waPhone.startsWith('01') && waPhone.length === 11) {\n  waPhone = '+2' + waPhone;\n} else if (waPhone.startsWith('20') && waPhone.length === 12) {\n  waPhone = '+' + waPhone;\n} else if (waPhone && !waPhone.startsWith('+')) {\n  waPhone = '+' + waPhone;\n}\n\nconst trackingNumber = body.tracking_number || `BST-2026-${cleanId}`;\nconst waybillUrl = `https://bosta.co/tracking-simulator?b=${trackingNumber}`;\n\nreturn [{\n  json: {\n    success: true,\n    order_id: orderId || `#${cleanId}`,\n    tracking_number: trackingNumber,\n    waybill_url: waybillUrl,\n    carrier: 'bosta',\n    status: 'Waybill Created',\n    customer_name: customerName,\n    customer_wa_phone: waPhone,\n    owner_wa_phone: '+201006193690',\n    address,\n    product_name: productName,\n    size,\n    quantity: qty,\n    total_amount: total,\n    created_at: new Date().toISOString()\n  }\n}];"
-        },
         "id": "35a9510b-8c54-483c-b190-8f1631b3e022",
         "name": "Create Virtual Waybill",
         "type": "n8n-nodes-base.code",
@@ -581,9 +532,21 @@
         "position": [
           -208,
           400
-        ]
+        ],
+        "parameters": {
+          "jsCode": "const body = $input.item.json.body || $input.item.json;\nconst orderId = String(body.order_id || body.Order_ID || '').trim();\nconst cleanId = orderId.replace('#', '') || String(Date.now()).slice(-4);\nconst customerName = body.customer_name || body.Customer_Name || 'عميلنا العزيز';\nconst rawPhone = String(body.phone || body.Phone || '').replace(/[^0-9]/g, '');\nconst address = body.address || body.Address || '';\nconst productName = body.product_name || body.Product_Name || '';\nconst size = body.size || body.Size || '';\nconst qty = Number(body.quantity || body.Quantity || 1);\nconst total = body.total_amount || body.Total_Amount || '';\n\n// Normalize Egypt phone for WhatsApp\nlet waPhone = rawPhone;\nif (waPhone.startsWith('01') && waPhone.length === 11) {\n  waPhone = '+2' + waPhone;\n} else if (waPhone.startsWith('20') && waPhone.length === 12) {\n  waPhone = '+' + waPhone;\n} else if (waPhone && !waPhone.startsWith('+')) {\n  waPhone = '+' + waPhone;\n}\n\nconst trackingNumber = body.tracking_number || `BST-2026-${cleanId}`;\nconst waybillUrl = `https://bosta.co/tracking-simulator?b=${trackingNumber}`;\n\nreturn [{\n  json: {\n    success: true,\n    order_id: orderId || `#${cleanId}`,\n    tracking_number: trackingNumber,\n    waybill_url: waybillUrl,\n    carrier: 'bosta',\n    status: 'Waybill Created',\n    customer_name: customerName,\n    customer_wa_phone: waPhone,\n    owner_wa_phone: '+201006193690',\n    address,\n    product_name: productName,\n    size,\n    quantity: qty,\n    total_amount: total,\n    created_at: new Date().toISOString()\n  }\n}];"
+        }
       },
       {
+        "id": "f56da270-5aa5-41ff-a21c-c99a07843de9",
+        "name": "Notify Customer (WhatsApp)",
+        "type": "n8n-nodes-evolution-api-english.evolutionApi",
+        "typeVersion": 1,
+        "onError": "continueRegularOutput",
+        "position": [
+          192,
+          304
+        ],
         "parameters": {
           "resource": "messages-api",
           "instanceName": "AUTO",
@@ -591,23 +554,23 @@
           "messageText": "=🚚 تم شحن طلبك بنجاح!\n\nأهلاً {{ $json.customer_name }} 👋\nتم إنشاء بوليصة الشحن لطلبك رقم {{ $json.order_id }} عبر شركة بوسطة.\n\n📦 رقم التتبع: {{ $json.tracking_number }}\n🔗 رابط البوليصة: {{ $json.waybill_url }}\n📍 العنوان: {{ $json.address }}\n\nشكراً لتسوقك معنا 🙏",
           "options_message": {}
         },
-        "id": "f56da270-5aa5-41ff-a21c-c99a07843de9",
-        "name": "Notify Customer (WhatsApp)",
-        "type": "n8n-nodes-evolution-api-english.evolutionApi",
-        "typeVersion": 1,
-        "position": [
-          192,
-          304
-        ],
         "credentials": {
           "evolutionApi": {
             "id": "NhDRBWzYdvdCt5BD",
             "name": "Evolution account"
           }
-        },
-        "onError": "continueRegularOutput"
+        }
       },
       {
+        "id": "55382adc-606c-4703-bc8f-4caf34626970",
+        "name": "Notify Owner (WhatsApp)",
+        "type": "n8n-nodes-evolution-api-english.evolutionApi",
+        "typeVersion": 1,
+        "onError": "continueRegularOutput",
+        "position": [
+          192,
+          496
+        ],
         "parameters": {
           "resource": "messages-api",
           "instanceName": "AUTO",
@@ -615,28 +578,14 @@
           "messageText": "=📦 إشعار شحن جديد (بوسطة)\n\nرقم الطلب: {{ $json.order_id }}\nالعميل: {{ $json.customer_name }} ({{ $json.customer_wa_phone }})\nرقم التتبع: {{ $json.tracking_number }}\nالحالة: {{ $json.status }}\nالبوليصة: {{ $json.waybill_url }}",
           "options_message": {}
         },
-        "id": "55382adc-606c-4703-bc8f-4caf34626970",
-        "name": "Notify Owner (WhatsApp)",
-        "type": "n8n-nodes-evolution-api-english.evolutionApi",
-        "typeVersion": 1,
-        "position": [
-          192,
-          496
-        ],
         "credentials": {
           "evolutionApi": {
             "id": "NhDRBWzYdvdCt5BD",
             "name": "Evolution account"
           }
-        },
-        "onError": "continueRegularOutput"
+        }
       },
       {
-        "parameters": {
-          "respondWith": "json",
-          "responseBody": "={{ JSON.stringify({ success: $('Create Virtual Waybill').item.json.success, order_id: $('Create Virtual Waybill').item.json.order_id, tracking_number: $('Create Virtual Waybill').item.json.tracking_number, waybill_url: $('Create Virtual Waybill').item.json.waybill_url, carrier: $('Create Virtual Waybill').item.json.carrier, status: $('Create Virtual Waybill').item.json.status }) }}",
-          "options": {}
-        },
         "id": "a77c7e28-6bfe-4148-8b00-3d8e0f47e6e4",
         "name": "Respond Waybill JSON",
         "type": "n8n-nodes-base.respondToWebhook",
@@ -644,15 +593,14 @@
         "position": [
           496,
           304
-        ]
+        ],
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify({ success: $('Create Virtual Waybill').item.json.success, order_id: $('Create Virtual Waybill').item.json.order_id, tracking_number: $('Create Virtual Waybill').item.json.tracking_number, waybill_url: $('Create Virtual Waybill').item.json.waybill_url, carrier: $('Create Virtual Waybill').item.json.carrier, status: $('Create Virtual Waybill').item.json.status }) }}",
+          "options": {}
+        }
       },
       {
-        "parameters": {
-          "content": "TRACKING",
-          "height": 464,
-          "width": 1792,
-          "color": "#3D7B3E"
-        },
         "id": "6f6fd93c-f2c1-47dc-8037-9c0078a2c375",
         "name": "Sticky Note7",
         "type": "n8n-nodes-base.stickyNote",
@@ -660,15 +608,15 @@
         "position": [
           -576,
           -208
-        ]
+        ],
+        "parameters": {
+          "content": "TRACKING",
+          "height": 464,
+          "width": 1792,
+          "color": "#3D7B3E"
+        }
       },
       {
-        "parameters": {
-          "content": "make order",
-          "height": 352,
-          "width": 1798,
-          "color": 3
-        },
         "id": "13230841-3f69-4d87-9037-986361c96435",
         "name": "Sticky Note9",
         "type": "n8n-nodes-base.stickyNote",
@@ -676,42 +624,12 @@
         "position": [
           -576,
           288
-        ]
-      },
-      {
-        "parameters": {},
-        "id": "0c7d7043-225c-4d29-b7de-3680498c1bfe",
-        "name": "On Workflow Error",
-        "type": "n8n-nodes-base.errorTrigger",
-        "typeVersion": 1,
-        "position": [
-          576,
-          480
-        ]
-      },
-      {
-        "parameters": {
-          "chatId": "1304860675",
-          "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
-          "additionalFields": {
-            "appendAttribution": false,
-            "parse_mode": "Markdown"
-          }
-        },
-        "id": "56329839-f62f-430f-a981-ea48464990b5",
-        "name": "Alert Team On Error",
-        "webhookId": "9e488012-5178-4ac7-9254-971909676429",
-        "type": "n8n-nodes-base.telegram",
-        "typeVersion": 1.2,
-        "position": [
-          1008,
-          480
         ],
-        "credentials": {
-          "telegramApi": {
-            "id": "QhrSaYhPbiOluFd5",
-            "name": "Telegram account"
-          }
+        "parameters": {
+          "content": "make order",
+          "height": 352,
+          "width": 1798,
+          "color": 3
         }
       }
     ],
@@ -831,34 +749,23 @@
             }
           ]
         ]
-      },
-      "On Workflow Error": {
-        "main": [
-          [
-            {
-              "node": "Alert Team On Error",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
       }
     },
     "nodeGroups": [],
     "authors": "Ahmed Hamed",
-    "name": "Version 5b26e318",
-    "description": "",
-    "autosaved": true,
-    "createdAt": "2026-11-30T18:03:28.579Z",
-    "updatedAt": "2026-11-30T18:26:06.000Z",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "createdAt": "2026-12-03T14:22:00.407Z",
+    "updatedAt": "2026-12-03T14:22:00.407Z",
     "workflowPublishHistory": [
       {
-        "id": 1232,
+        "id": 1244,
         "workflowId": "ig4FAwYCz599Er8X",
-        "versionId": "5b26e318-0df0-4ef4-b5f3-3bb53d03b5ac",
+        "versionId": "1619c536-313c-460f-a935-6d249abd4516",
         "event": "activated",
         "userId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
-        "createdAt": "2026-11-30T18:26:06.260Z"
+        "createdAt": "2026-12-03T14:22:00.529Z"
       }
     ]
   },
