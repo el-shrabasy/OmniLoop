@@ -1,0 +1,2115 @@
+{
+  "id": "4z6jCYuhSQH9dVGC",
+  "name": "Tracking flow",
+  "description": null,
+  "active": true,
+  "activeVersionId": "80ce382d-3b48-4ca6-bc4e-2f4d08f71278",
+  "createdAt": "2026-11-30T17:56:20.667Z",
+  "updatedAt": "2026-11-30T18:04:24.720Z",
+  "isArchived": false,
+  "versionId": "80ce382d-3b48-4ca6-bc4e-2f4d08f71278",
+  "versionCounter": 4,
+  "sourceWorkflowId": null,
+  "triggerCount": 2,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "TRACKING",
+        "height": 848,
+        "width": 3888,
+        "color": "#3D7B3E"
+      },
+      "id": "994eb29a-7212-46dd-afc1-c35846f1ec2d",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shipping-tracking",
+        "options": {}
+      },
+      "id": "c290e0aa-0cd9-4f72-9f7b-eda8faf1d837",
+      "name": "Shipping Webhook",
+      "webhookId": "shipping-tracking-4",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nm-source",
+              "name": "source",
+              "value": "manual",
+              "type": "string"
+            },
+            {
+              "id": "nm-carrier",
+              "name": "carrier",
+              "value": "manual",
+              "type": "string"
+            },
+            {
+              "id": "nm-tracking",
+              "name": "tracking_number",
+              "value": "={{ $json.body.tracking_number }}",
+              "type": "string"
+            },
+            {
+              "id": "nm-order",
+              "name": "order_id",
+              "value": "={{ $json.body.order_id }}",
+              "type": "string"
+            },
+            {
+              "id": "nm-status",
+              "name": "raw_status",
+              "value": "={{ $json.body.status }}",
+              "type": "string"
+            },
+            {
+              "id": "nm-location",
+              "name": "location",
+              "value": "={{ $json.body.location }}",
+              "type": "string"
+            },
+            {
+              "id": "nm-email",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d4038054-0177-4417-86b4-1cd84dab7380",
+      "name": "Normalize: Manual",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bosta-webhook",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "23580a2c-d1f1-4331-82b6-a4265da1083c",
+      "name": "Bosta Webhook",
+      "webhookId": "6dc81fd6-2ff3-4696-b4dd-dca8ac9375ab",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        -16
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "me4N24DDG6OonCrd",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nbw-source",
+              "name": "source",
+              "value": "bosta_webhook",
+              "type": "string"
+            },
+            {
+              "id": "nbw-carrier",
+              "name": "carrier",
+              "value": "bosta",
+              "type": "string"
+            },
+            {
+              "id": "nbw-tracking",
+              "name": "tracking_number",
+              "value": "={{ $json.body.trackingNumber || $json.body.tracking_number }}",
+              "type": "string"
+            },
+            {
+              "id": "nbw-status",
+              "name": "raw_status",
+              "value": "={{ $json.body.state?.code ?? $json.body.state?.value ?? $json.body.state ?? $json.body.status ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "nbw-location",
+              "name": "location",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "nbw-order",
+              "name": "order_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "nbw-email",
+              "name": "email",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dee5de5e-be09-4467-a518-783868a8a2c4",
+      "name": "Normalize: Bosta Webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "us-status-empty",
+              "leftValue": "={{ $json.status ? 'known' : '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "us-raw-present",
+              "leftValue": "={{ String($json.carrier_status || '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "us-order-present",
+              "leftValue": "={{ String($json.order_id || '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "606103fc-e534-4b08-b0b2-ccd15376de2e",
+      "name": "Unknown Status Only",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "id",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "623875150",
+          "mode": "list",
+          "cachedResultName": "Order"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order_ID": "={{ $json.order_id }}",
+            "Notes": "={{ 'Unknown carrier status: ' + $json.carrier_status + ' at ' + $now.toFormat('yyyy-MM-dd HH:mm:ss') }}"
+          },
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f7777b5f-8ea8-4bf0-9835-ba226ca824c6",
+      "name": "Log Unknown Carrier Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "position": [
+        1376,
+        464
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Shipments",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "tracking_number",
+              "lookupValue": "={{ $json.tracking_number }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fb78e3f8-82a0-4026-a7f9-3420beb4d3e2",
+      "name": "Get Order from Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": false,
+      "retryOnFail": true,
+      "waitBetweenTries": 2002,
+      "position": [
+        288,
+        80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rc-bosta",
+                    "leftValue": "={{ String($json.carrier || '').trim().toLowerCase() }}",
+                    "rightValue": "bosta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bosta"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "manual"
+        }
+      },
+      "id": "b1e8d2c4-4acb-49df-97d6-ff5814f9d25e",
+      "name": "Route by Carrier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        496,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ===== جدول تحويل حالات Bosta =====\n// 10 و 20 مش في الجدول عن قصد: بيطلعوا null، فمفيش إشعار، وبيتسجّلوا في carrier_status\n// أي كود تاني مش موجود هنا بيتعامل بنفس الطريقة\nconst CODE_MAP = {\n  21: 'picked_up',        // Picked up\n  26: 'in_transit',\n  30: 'in_transit',       // In transit between hubs\n  41: 'out_for_delivery', // Out for delivery\n  45: 'delivered',        // ⚠️ مش مؤكد: جدول Bosta الرسمي بيقول 45 = Cleared from Customs\n  60: 'delivered',        // مؤكد من جدول Bosta الرسمي\n  46: 'failed',           // Returned to business\n  47: 'failed',           // Exception\n  48: 'failed',           // Terminated\n};\n\n// لو الحالة جت نص بدل رقم (الترتيب مهم: الأخص الأول)\nconst TEXT_MAP = [\n  ['out for delivery', 'out_for_delivery'],\n  ['undeliver', 'failed'],\n  ['return', 'failed'],\n  ['exception', 'failed'],\n  ['terminat', 'failed'],\n  ['cancel', 'failed'],\n  ['lost', 'failed'],\n  ['damage', 'failed'],\n  ['delivered', 'delivered'],\n  ['received at warehouse', 'picked_up'],\n  ['picked up', 'picked_up'],\n  ['in transit', 'in_transit'],\n];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\n// ===== تحويل الحالة =====\nlet raw = input.raw_status;\nif (raw && typeof raw === 'object') raw = raw.code ?? raw.value ?? '';\nconst rawStr = String(raw ?? '').trim();\n\nlet status = null;\nif (/^\\d+$/.test(rawStr)) {\n  status = CODE_MAP[Number(rawStr)] || null;\n} else if (rawStr) {\n  const text = rawStr.toLowerCase().replace(/[_-]/g, ' ');\n  const hit = TEXT_MAP.find(([needle]) => text.includes(needle));\n  status = hit ? hit[1] : null;\n}\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: 'bosta',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
+      },
+      "id": "5853568c-31e4-4272-952a-c57423c5360c",
+      "name": "Bosta Status Adapter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ===== الحالات الموحّدة المسموح بيها =====\nconst VALID = ['picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'failed'];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\nconst rawStr = String(input.raw_status ?? '').trim();\nconst normalized = rawStr.toLowerCase();\nconst status = VALID.includes(normalized) ? normalized : null;\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: String(sheet.carrier || '').trim().toLowerCase() || 'manual',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
+      },
+      "id": "937b0f3a-ece5-4272-91b4-f40154e2ec45",
+      "name": "Generic Status Adapter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "sc-changed",
+              "leftValue": "={{ !!$json.status && $json.status !== $json.previous_status }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "671f5bf6-c7f5-476d-8272-a2706fd8be66",
+      "name": "Status Changed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// البيانات جاية جاهزة من الـ adapter (شكل موحّد لكل شركات الشحن)\nconst d = $json;\n\nconst name = d.customer_name || 'عميلنا العزيز';\nconst orderId = d.order_id || '';\nconst tracking = d.tracking_number || '';\nconst status = String(d.status || '').toLowerCase();\nconst where = d.location || d.zone || '';\n\nconst messages = {\n  picked_up: `أهلاً ${name} 👋\nطلبك رقم ${orderId} اتسلم لشركة الشحن وفي الطريق ليك.\nرقم التتبع: ${tracking}`,\n\n  in_transit: `أهلاً ${name}\nطلبك رقم ${orderId} في الطريق${where ? ' (حالياً في ' + where + ')' : ''}.\nرقم التتبع: ${tracking}`,\n\n  out_for_delivery: `أهلاً ${name} 🚚\nطلبك رقم ${orderId} خرج للتسليم النهاردة، من فضلك كون جاهز لاستلامه.`,\n\n  delivered: `أهلاً ${name} 🎉\nطلبك رقم ${orderId} اتسلم بنجاح. نتمنى المنتج يعجبك!`,\n\n  failed: `أهلاً ${name}\nحصلت مشكلة في تسليم طلبك رقم ${orderId}. هنتواصل معاك قريب لترتيب موعد جديد.`\n};\n\nreturn {\n  json: {\n    ...d,\n    customer_name: name,\n    status: status,\n    message:\n      messages[status] ||\n      `تحديث على طلبك رقم ${orderId}: ${status || 'حالة غير محددة'}`,\n    isDelivered: status === 'delivered',\n    // الـ out_for_delivery ليه رسالة مخصّصة لوحدها، فالإيميل العام ميتبعتش\n    skipGeneric: status === 'out_for_delivery'\n  }\n};"
+      },
+      "id": "e6ae4a9f-7c0f-4855-bef0-0f357ef19cc4",
+      "name": "Build Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "sg-skip",
+              "leftValue": "={{ $json.skipGeneric === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "eae399e4-eaf6-43d6-8add-2fe38919cf53",
+      "name": "Skip Generic Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "AUTO",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "messageText": "={{ $json.message }}",
+        "options_message": {}
+      },
+      "id": "567e7475-8bef-448d-9c14-d4fc3dcaac98",
+      "name": "Send Tracking Notification",
+      "webhookId": "cd5036bc-332e-4c23-a32f-2e69bc68e170",
+      "type": "n8n-nodes-evolution-api-english.evolutionApi",
+      "typeVersion": 1,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "position": [
+        1856,
+        224
+      ],
+      "credentials": {
+        "evolutionApi": {
+          "id": "NhDRBWzYdvdCt5BD",
+          "name": "Evolution account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "id",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "623875150",
+          "mode": "list",
+          "cachedResultName": "Order"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order_ID": "={{ $('Build Message').item.json.order_id }}",
+            "Order_Status": "={{ $('Build Message').item.json.status }}"
+          },
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aa39dcf6-903b-48d9-9e0a-d583189171c6",
+      "name": "Update Order Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "position": [
+        2112,
+        -16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rs-delivered",
+                    "leftValue": "={{ $('Build Message').item.json.status }}",
+                    "rightValue": "delivered",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delivered"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rs-ofd",
+                    "leftValue": "={{ $('Build Message').item.json.status }}",
+                    "rightValue": "out_for_delivery",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "out_for_delivery"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "960e64db-82ed-4729-b76b-b18b16b17f4e",
+      "name": "Route by Status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2544,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "de56b45c-ebe3-416e-a83d-2b1b530d0e69",
+      "name": "Wait Before Survey",
+      "webhookId": "wait-survey-4",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2736,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "AUTO",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }}،\n\nشكراً لتسوقك معانا! ممكن تقيّم تجربتك مع الطلب رقم {{ $('Build Message').item.json.order_id }}؟\nhttps://docs.google.com/forms/d/e/1FAIpQLScNfRMC7sNiNBbF4maJGv3mSxW3yP3G0CJuTjqG9cgdqd_rZQ/viewform",
+        "options_message": {}
+      },
+      "id": "8dbf19da-6004-4276-bf8a-dd0452bc7c50",
+      "name": "Send Survey",
+      "webhookId": "4ff94051-b871-4d9d-81d2-092fe1261a75",
+      "type": "n8n-nodes-evolution-api-english.evolutionApi",
+      "typeVersion": 1,
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "position": [
+        2960,
+        -48
+      ],
+      "credentials": {
+        "evolutionApi": {
+          "id": "NhDRBWzYdvdCt5BD",
+          "name": "Evolution account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "AUTO",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }} 🚚\n\nطلبك رقم {{ $('Build Message').item.json.order_id }} خرج مع المندوب وهيوصلك النهاردة.\nرقم التتبع: {{ $('Build Message').item.json.tracking_number }}",
+        "options_message": {}
+      },
+      "id": "225744fe-3651-4722-9bf1-4d2f846ff8b4",
+      "name": "Send OFD Customer Message",
+      "webhookId": "e437d5fc-0088-45eb-bb21-3c6cadc399c6",
+      "type": "n8n-nodes-evolution-api-english.evolutionApi",
+      "typeVersion": 1,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "position": [
+        2784,
+        192
+      ],
+      "credentials": {
+        "evolutionApi": {
+          "id": "NhDRBWzYdvdCt5BD",
+          "name": "Evolution account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "27fcdc41-8829-4b50-a977-1796ceff5aae",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "1304860675",
+        "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "c9a402b3-c3ef-413a-a4c0-20a3ef936898",
+      "name": "Alert Team On Error",
+      "webhookId": "9e488012-5178-4ac7-9254-971909676429",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        32,
+        432
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "QhrSaYhPbiOluFd5",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Shipping Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize: Manual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize: Manual": {
+      "main": [
+        [
+          {
+            "node": "Get Order from Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bosta Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize: Bosta Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize: Bosta Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Order from Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unknown Status Only": {
+      "main": [
+        [
+          {
+            "node": "Log Unknown Carrier Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Order from Sheet": {
+      "main": [
+        [
+          {
+            "node": "Route by Carrier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Carrier": {
+      "main": [
+        [
+          {
+            "node": "Bosta Status Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generic Status Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bosta Status Adapter": {
+      "main": [
+        [
+          {
+            "node": "Status Changed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generic Status Adapter": {
+      "main": [
+        [
+          {
+            "node": "Status Changed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status Changed?": {
+      "main": [
+        [
+          {
+            "node": "Build Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unknown Status Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Message": {
+      "main": [
+        [
+          {
+            "node": "Skip Generic Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Generic Email?": {
+      "main": [
+        [
+          {
+            "node": "Update Order Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Tracking Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Tracking Notification": {
+      "main": [
+        [
+          {
+            "node": "Update Order Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Order Status": {
+      "main": [
+        [
+          {
+            "node": "Route by Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Status": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Survey",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send OFD Customer Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Survey": {
+      "main": [
+        [
+          {
+            "node": "Send Survey",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Alert Team On Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [
+    {
+      "id": "e2ed4039-2f12-441a-a8ff-5131661eec24",
+      "name": "Carrier Adapter",
+      "nodeIds": [
+        "fb78e3f8-82a0-4026-a7f9-3420beb4d3e2",
+        "b1e8d2c4-4acb-49df-97d6-ff5814f9d25e",
+        "5853568c-31e4-4272-952a-c57423c5360c",
+        "937b0f3a-ece5-4272-91b4-f40154e2ec45",
+        "671f5bf6-c7f5-476d-8272-a2706fd8be66"
+      ],
+      "description": "Look up the order, route by carrier, map carrier status to the unified statuses, drop unchanged/unknown."
+    },
+    {
+      "id": "36f847e3-2ba4-45ee-b290-95207c31c5cb",
+      "name": "Notify & Update",
+      "nodeIds": [
+        "e6ae4a9f-7c0f-4855-bef0-0f357ef19cc4",
+        "eae399e4-eaf6-43d6-8add-2fe38919cf53",
+        "567e7475-8bef-448d-9c14-d4fc3dcaac98",
+        "aa39dcf6-903b-48d9-9e0a-d583189171c6"
+      ],
+      "description": "Build the customer message, send the generic email (skipped for out_for_delivery), update the sheet."
+    },
+    {
+      "id": "af2edb5f-f798-4ae2-b770-fc21da521d8f",
+      "name": "After Status",
+      "nodeIds": [
+        "960e64db-82ed-4729-b76b-b18b16b17f4e",
+        "de56b45c-ebe3-416e-a83d-2b1b530d0e69",
+        "8dbf19da-6004-4276-bf8a-dd0452bc7c50",
+        "225744fe-3651-4722-9bf1-4d2f846ff8b4"
+      ],
+      "description": "Delivered -> wait -> survey; out_for_delivery -> dedicated customer message."
+    }
+  ],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "pinData": {
+    "Shipping Webhook": [
+      {
+        "json": {
+          "headers": {
+            "user-agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-GB) WindowsPowerShell/5.1.26100.9711",
+            "content-type": "application/json",
+            "host": "localhost:5678",
+            "content-length": "92",
+            "expect": "100-continue",
+            "connection": "Keep-Alive"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "order_id": "ORD-1025",
+            "status": "delivered",
+            "tracking_number": "TRK-2025",
+            "location": "Cairo"
+          },
+          "webhookUrl": "http://localhost:5678/webhook-test/shipping-tracking",
+          "executionMode": "test"
+        }
+      }
+    ]
+  },
+  "meta": null,
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "4z6jCYuhSQH9dVGC",
+      "projectId": "4mW1pLwJhgDqWVym",
+      "project": {
+        "id": "4mW1pLwJhgDqWVym",
+        "name": "Ahmed Hamed <ah5735776@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
+        "createdAt": "2026-08-30T22:38:50.026Z",
+        "updatedAt": "2026-08-30T22:42:01.294Z"
+      },
+      "createdAt": "2026-11-30T17:56:20.669Z",
+      "updatedAt": "2026-11-30T17:56:20.669Z"
+    }
+  ],
+  "activeVersion": {
+    "versionId": "80ce382d-3b48-4ca6-bc4e-2f4d08f71278",
+    "workflowId": "4z6jCYuhSQH9dVGC",
+    "nodes": [
+      {
+        "parameters": {
+          "content": "TRACKING",
+          "height": 848,
+          "width": 3888,
+          "color": "#3D7B3E"
+        },
+        "id": "994eb29a-7212-46dd-afc1-c35846f1ec2d",
+        "name": "Sticky Note2",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -576,
+          -208
+        ]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "shipping-tracking",
+          "options": {}
+        },
+        "id": "c290e0aa-0cd9-4f72-9f7b-eda8faf1d837",
+        "name": "Shipping Webhook",
+        "webhookId": "shipping-tracking-4",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          -176,
+          160
+        ]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "nm-source",
+                "name": "source",
+                "value": "manual",
+                "type": "string"
+              },
+              {
+                "id": "nm-carrier",
+                "name": "carrier",
+                "value": "manual",
+                "type": "string"
+              },
+              {
+                "id": "nm-tracking",
+                "name": "tracking_number",
+                "value": "={{ $json.body.tracking_number }}",
+                "type": "string"
+              },
+              {
+                "id": "nm-order",
+                "name": "order_id",
+                "value": "={{ $json.body.order_id }}",
+                "type": "string"
+              },
+              {
+                "id": "nm-status",
+                "name": "raw_status",
+                "value": "={{ $json.body.status }}",
+                "type": "string"
+              },
+              {
+                "id": "nm-location",
+                "name": "location",
+                "value": "={{ $json.body.location }}",
+                "type": "string"
+              },
+              {
+                "id": "nm-email",
+                "name": "email",
+                "value": "={{ $json.body.email }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "d4038054-0177-4417-86b4-1cd84dab7380",
+        "name": "Normalize: Manual",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          0,
+          160
+        ]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "bosta-webhook",
+          "authentication": "headerAuth",
+          "options": {}
+        },
+        "id": "23580a2c-d1f1-4331-82b6-a4265da1083c",
+        "name": "Bosta Webhook",
+        "webhookId": "6dc81fd6-2ff3-4696-b4dd-dca8ac9375ab",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          -176,
+          -16
+        ],
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "me4N24DDG6OonCrd",
+            "name": "Header Auth account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "nbw-source",
+                "name": "source",
+                "value": "bosta_webhook",
+                "type": "string"
+              },
+              {
+                "id": "nbw-carrier",
+                "name": "carrier",
+                "value": "bosta",
+                "type": "string"
+              },
+              {
+                "id": "nbw-tracking",
+                "name": "tracking_number",
+                "value": "={{ $json.body.trackingNumber || $json.body.tracking_number }}",
+                "type": "string"
+              },
+              {
+                "id": "nbw-status",
+                "name": "raw_status",
+                "value": "={{ $json.body.state?.code ?? $json.body.state?.value ?? $json.body.state ?? $json.body.status ?? '' }}",
+                "type": "string"
+              },
+              {
+                "id": "nbw-location",
+                "name": "location",
+                "value": "",
+                "type": "string"
+              },
+              {
+                "id": "nbw-order",
+                "name": "order_id",
+                "value": "",
+                "type": "string"
+              },
+              {
+                "id": "nbw-email",
+                "name": "email",
+                "value": "",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "dee5de5e-be09-4467-a518-783868a8a2c4",
+        "name": "Normalize: Bosta Webhook",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          0,
+          -16
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "us-status-empty",
+                "leftValue": "={{ $json.status ? 'known' : '' }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              },
+              {
+                "id": "us-raw-present",
+                "leftValue": "={{ String($json.carrier_status || '').trim() }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "singleValue": true
+                }
+              },
+              {
+                "id": "us-order-present",
+                "leftValue": "={{ String($json.order_id || '').trim() }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "606103fc-e534-4b08-b0b2-ccd15376de2e",
+        "name": "Unknown Status Only",
+        "type": "n8n-nodes-base.filter",
+        "typeVersion": 2.2,
+        "position": [
+          1168,
+          464
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "id",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "623875150",
+            "mode": "list",
+            "cachedResultName": "Order"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Order_ID": "={{ $json.order_id }}",
+              "Notes": "={{ 'Unknown carrier status: ' + $json.carrier_status + ' at ' + $now.toFormat('yyyy-MM-dd HH:mm:ss') }}"
+            },
+            "matchingColumns": [
+              "Order_ID"
+            ],
+            "schema": [
+              {
+                "id": "Order_ID",
+                "displayName": "Order_ID",
+                "required": false,
+                "defaultMatch": true,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Notes",
+                "displayName": "Notes",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "f7777b5f-8ea8-4bf0-9835-ba226ca824c6",
+        "name": "Log Unknown Carrier Status",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000,
+        "position": [
+          1376,
+          464
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Shipments",
+            "mode": "name"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "tracking_number",
+                "lookupValue": "={{ $json.tracking_number }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "fb78e3f8-82a0-4026-a7f9-3420beb4d3e2",
+        "name": "Get Order from Sheet",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "alwaysOutputData": false,
+        "retryOnFail": true,
+        "waitBetweenTries": 2002,
+        "position": [
+          288,
+          80
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "rc-bosta",
+                      "leftValue": "={{ String($json.carrier || '').trim().toLowerCase() }}",
+                      "rightValue": "bosta",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "bosta"
+              }
+            ]
+          },
+          "options": {
+            "fallbackOutput": "extra",
+            "renameFallbackOutput": "manual"
+          }
+        },
+        "id": "b1e8d2c4-4acb-49df-97d6-ff5814f9d25e",
+        "name": "Route by Carrier",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          496,
+          80
+        ]
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "// ===== جدول تحويل حالات Bosta =====\n// 10 و 20 مش في الجدول عن قصد: بيطلعوا null، فمفيش إشعار، وبيتسجّلوا في carrier_status\n// أي كود تاني مش موجود هنا بيتعامل بنفس الطريقة\nconst CODE_MAP = {\n  21: 'picked_up',        // Picked up\n  26: 'in_transit',\n  30: 'in_transit',       // In transit between hubs\n  41: 'out_for_delivery', // Out for delivery\n  45: 'delivered',        // ⚠️ مش مؤكد: جدول Bosta الرسمي بيقول 45 = Cleared from Customs\n  60: 'delivered',        // مؤكد من جدول Bosta الرسمي\n  46: 'failed',           // Returned to business\n  47: 'failed',           // Exception\n  48: 'failed',           // Terminated\n};\n\n// لو الحالة جت نص بدل رقم (الترتيب مهم: الأخص الأول)\nconst TEXT_MAP = [\n  ['out for delivery', 'out_for_delivery'],\n  ['undeliver', 'failed'],\n  ['return', 'failed'],\n  ['exception', 'failed'],\n  ['terminat', 'failed'],\n  ['cancel', 'failed'],\n  ['lost', 'failed'],\n  ['damage', 'failed'],\n  ['delivered', 'delivered'],\n  ['received at warehouse', 'picked_up'],\n  ['picked up', 'picked_up'],\n  ['in transit', 'in_transit'],\n];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\n// ===== تحويل الحالة =====\nlet raw = input.raw_status;\nif (raw && typeof raw === 'object') raw = raw.code ?? raw.value ?? '';\nconst rawStr = String(raw ?? '').trim();\n\nlet status = null;\nif (/^\\d+$/.test(rawStr)) {\n  status = CODE_MAP[Number(rawStr)] || null;\n} else if (rawStr) {\n  const text = rawStr.toLowerCase().replace(/[_-]/g, ' ');\n  const hit = TEXT_MAP.find(([needle]) => text.includes(needle));\n  status = hit ? hit[1] : null;\n}\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: 'bosta',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
+        },
+        "id": "5853568c-31e4-4272-952a-c57423c5360c",
+        "name": "Bosta Status Adapter",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          704,
+          -32
+        ]
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "// ===== الحالات الموحّدة المسموح بيها =====\nconst VALID = ['picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'failed'];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\nconst rawStr = String(input.raw_status ?? '').trim();\nconst normalized = rawStr.toLowerCase();\nconst status = VALID.includes(normalized) ? normalized : null;\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: String(sheet.carrier || '').trim().toLowerCase() || 'manual',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
+        },
+        "id": "937b0f3a-ece5-4272-91b4-f40154e2ec45",
+        "name": "Generic Status Adapter",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          704,
+          208
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "sc-changed",
+                "leftValue": "={{ !!$json.status && $json.status !== $json.previous_status }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "671f5bf6-c7f5-476d-8272-a2706fd8be66",
+        "name": "Status Changed?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          928,
+          96
+        ]
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "// البيانات جاية جاهزة من الـ adapter (شكل موحّد لكل شركات الشحن)\nconst d = $json;\n\nconst name = d.customer_name || 'عميلنا العزيز';\nconst orderId = d.order_id || '';\nconst tracking = d.tracking_number || '';\nconst status = String(d.status || '').toLowerCase();\nconst where = d.location || d.zone || '';\n\nconst messages = {\n  picked_up: `أهلاً ${name} 👋\nطلبك رقم ${orderId} اتسلم لشركة الشحن وفي الطريق ليك.\nرقم التتبع: ${tracking}`,\n\n  in_transit: `أهلاً ${name}\nطلبك رقم ${orderId} في الطريق${where ? ' (حالياً في ' + where + ')' : ''}.\nرقم التتبع: ${tracking}`,\n\n  out_for_delivery: `أهلاً ${name} 🚚\nطلبك رقم ${orderId} خرج للتسليم النهاردة، من فضلك كون جاهز لاستلامه.`,\n\n  delivered: `أهلاً ${name} 🎉\nطلبك رقم ${orderId} اتسلم بنجاح. نتمنى المنتج يعجبك!`,\n\n  failed: `أهلاً ${name}\nحصلت مشكلة في تسليم طلبك رقم ${orderId}. هنتواصل معاك قريب لترتيب موعد جديد.`\n};\n\nreturn {\n  json: {\n    ...d,\n    customer_name: name,\n    status: status,\n    message:\n      messages[status] ||\n      `تحديث على طلبك رقم ${orderId}: ${status || 'حالة غير محددة'}`,\n    isDelivered: status === 'delivered',\n    // الـ out_for_delivery ليه رسالة مخصّصة لوحدها، فالإيميل العام ميتبعتش\n    skipGeneric: status === 'out_for_delivery'\n  }\n};"
+        },
+        "id": "e6ae4a9f-7c0f-4855-bef0-0f357ef19cc4",
+        "name": "Build Message",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1360,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "sg-skip",
+                "leftValue": "={{ $json.skipGeneric === true }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "eae399e4-eaf6-43d6-8add-2fe38919cf53",
+        "name": "Skip Generic Email?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1600,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "AUTO",
+          "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+          "messageText": "={{ $json.message }}",
+          "options_message": {}
+        },
+        "id": "567e7475-8bef-448d-9c14-d4fc3dcaac98",
+        "name": "Send Tracking Notification",
+        "webhookId": "cd5036bc-332e-4c23-a32f-2e69bc68e170",
+        "type": "n8n-nodes-evolution-api-english.evolutionApi",
+        "typeVersion": 1,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000,
+        "position": [
+          1856,
+          224
+        ],
+        "credentials": {
+          "evolutionApi": {
+            "id": "NhDRBWzYdvdCt5BD",
+            "name": "Evolution account"
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "id",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "623875150",
+            "mode": "list",
+            "cachedResultName": "Order"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Order_ID": "={{ $('Build Message').item.json.order_id }}",
+              "Order_Status": "={{ $('Build Message').item.json.status }}"
+            },
+            "matchingColumns": [
+              "Order_ID"
+            ],
+            "schema": [
+              {
+                "id": "Order_ID",
+                "displayName": "Order_ID",
+                "required": false,
+                "defaultMatch": true,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Order_Status",
+                "displayName": "Order_Status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "aa39dcf6-903b-48d9-9e0a-d583189171c6",
+        "name": "Update Order Status",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000,
+        "position": [
+          2112,
+          -16
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "rs-delivered",
+                      "leftValue": "={{ $('Build Message').item.json.status }}",
+                      "rightValue": "delivered",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "delivered"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "rs-ofd",
+                      "leftValue": "={{ $('Build Message').item.json.status }}",
+                      "rightValue": "out_for_delivery",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "out_for_delivery"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "960e64db-82ed-4729-b76b-b18b16b17f4e",
+        "name": "Route by Status",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          2544,
+          80
+        ]
+      },
+      {
+        "parameters": {
+          "amount": 2
+        },
+        "id": "de56b45c-ebe3-416e-a83d-2b1b530d0e69",
+        "name": "Wait Before Survey",
+        "webhookId": "wait-survey-4",
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          2736,
+          -48
+        ]
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "AUTO",
+          "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+          "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }}،\n\nشكراً لتسوقك معانا! ممكن تقيّم تجربتك مع الطلب رقم {{ $('Build Message').item.json.order_id }}؟\nhttps://docs.google.com/forms/d/e/1FAIpQLScNfRMC7sNiNBbF4maJGv3mSxW3yP3G0CJuTjqG9cgdqd_rZQ/viewform",
+          "options_message": {}
+        },
+        "id": "8dbf19da-6004-4276-bf8a-dd0452bc7c50",
+        "name": "Send Survey",
+        "webhookId": "4ff94051-b871-4d9d-81d2-092fe1261a75",
+        "type": "n8n-nodes-evolution-api-english.evolutionApi",
+        "typeVersion": 1,
+        "retryOnFail": true,
+        "waitBetweenTries": 2000,
+        "position": [
+          2960,
+          -48
+        ],
+        "credentials": {
+          "evolutionApi": {
+            "id": "NhDRBWzYdvdCt5BD",
+            "name": "Evolution account"
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "AUTO",
+          "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+          "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }} 🚚\n\nطلبك رقم {{ $('Build Message').item.json.order_id }} خرج مع المندوب وهيوصلك النهاردة.\nرقم التتبع: {{ $('Build Message').item.json.tracking_number }}",
+          "options_message": {}
+        },
+        "id": "225744fe-3651-4722-9bf1-4d2f846ff8b4",
+        "name": "Send OFD Customer Message",
+        "webhookId": "e437d5fc-0088-45eb-bb21-3c6cadc399c6",
+        "type": "n8n-nodes-evolution-api-english.evolutionApi",
+        "typeVersion": 1,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 2000,
+        "position": [
+          2784,
+          192
+        ],
+        "credentials": {
+          "evolutionApi": {
+            "id": "NhDRBWzYdvdCt5BD",
+            "name": "Evolution account"
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {},
+        "id": "27fcdc41-8829-4b50-a977-1796ceff5aae",
+        "name": "On Workflow Error",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeVersion": 1,
+        "position": [
+          -336,
+          432
+        ]
+      },
+      {
+        "parameters": {
+          "chatId": "1304860675",
+          "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
+          "additionalFields": {
+            "appendAttribution": false,
+            "parse_mode": "Markdown"
+          }
+        },
+        "id": "c9a402b3-c3ef-413a-a4c0-20a3ef936898",
+        "name": "Alert Team On Error",
+        "webhookId": "9e488012-5178-4ac7-9254-971909676429",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          32,
+          432
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "QhrSaYhPbiOluFd5",
+            "name": "Telegram account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Shipping Webhook": {
+        "main": [
+          [
+            {
+              "node": "Normalize: Manual",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalize: Manual": {
+        "main": [
+          [
+            {
+              "node": "Get Order from Sheet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Bosta Webhook": {
+        "main": [
+          [
+            {
+              "node": "Normalize: Bosta Webhook",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalize: Bosta Webhook": {
+        "main": [
+          [
+            {
+              "node": "Get Order from Sheet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Unknown Status Only": {
+        "main": [
+          [
+            {
+              "node": "Log Unknown Carrier Status",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Order from Sheet": {
+        "main": [
+          [
+            {
+              "node": "Route by Carrier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Route by Carrier": {
+        "main": [
+          [
+            {
+              "node": "Bosta Status Adapter",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Generic Status Adapter",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Bosta Status Adapter": {
+        "main": [
+          [
+            {
+              "node": "Status Changed?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generic Status Adapter": {
+        "main": [
+          [
+            {
+              "node": "Status Changed?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Status Changed?": {
+        "main": [
+          [
+            {
+              "node": "Build Message",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Unknown Status Only",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Build Message": {
+        "main": [
+          [
+            {
+              "node": "Skip Generic Email?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Skip Generic Email?": {
+        "main": [
+          [
+            {
+              "node": "Update Order Status",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Send Tracking Notification",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send Tracking Notification": {
+        "main": [
+          [
+            {
+              "node": "Update Order Status",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Update Order Status": {
+        "main": [
+          [
+            {
+              "node": "Route by Status",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Route by Status": {
+        "main": [
+          [
+            {
+              "node": "Wait Before Survey",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Send OFD Customer Message",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wait Before Survey": {
+        "main": [
+          [
+            {
+              "node": "Send Survey",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "On Workflow Error": {
+        "main": [
+          [
+            {
+              "node": "Alert Team On Error",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [
+      {
+        "id": "e2ed4039-2f12-441a-a8ff-5131661eec24",
+        "name": "Carrier Adapter",
+        "nodeIds": [
+          "fb78e3f8-82a0-4026-a7f9-3420beb4d3e2",
+          "b1e8d2c4-4acb-49df-97d6-ff5814f9d25e",
+          "5853568c-31e4-4272-952a-c57423c5360c",
+          "937b0f3a-ece5-4272-91b4-f40154e2ec45",
+          "671f5bf6-c7f5-476d-8272-a2706fd8be66"
+        ],
+        "description": "Look up the order, route by carrier, map carrier status to the unified statuses, drop unchanged/unknown."
+      },
+      {
+        "id": "36f847e3-2ba4-45ee-b290-95207c31c5cb",
+        "name": "Notify & Update",
+        "nodeIds": [
+          "e6ae4a9f-7c0f-4855-bef0-0f357ef19cc4",
+          "eae399e4-eaf6-43d6-8add-2fe38919cf53",
+          "567e7475-8bef-448d-9c14-d4fc3dcaac98",
+          "aa39dcf6-903b-48d9-9e0a-d583189171c6"
+        ],
+        "description": "Build the customer message, send the generic email (skipped for out_for_delivery), update the sheet."
+      },
+      {
+        "id": "af2edb5f-f798-4ae2-b770-fc21da521d8f",
+        "name": "After Status",
+        "nodeIds": [
+          "960e64db-82ed-4729-b76b-b18b16b17f4e",
+          "de56b45c-ebe3-416e-a83d-2b1b530d0e69",
+          "8dbf19da-6004-4276-bf8a-dd0452bc7c50",
+          "225744fe-3651-4722-9bf1-4d2f846ff8b4"
+        ],
+        "description": "Delivered -> wait -> survey; out_for_delivery -> dedicated customer message."
+      }
+    ],
+    "authors": "Ahmed Hamed",
+    "name": "Version 80ce382d",
+    "description": "",
+    "autosaved": true,
+    "createdAt": "2026-11-30T18:04:24.722Z",
+    "updatedAt": "2026-11-30T18:25:55.000Z",
+    "workflowPublishHistory": [
+      {
+        "id": 1231,
+        "workflowId": "4z6jCYuhSQH9dVGC",
+        "versionId": "80ce382d-3b48-4ca6-bc4e-2f4d08f71278",
+        "event": "activated",
+        "userId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
+        "createdAt": "2026-11-30T18:25:55.094Z"
+      }
+    ]
+  },
+  "parentFolder": {
+    "id": "ahju6qKGMENTssDl",
+    "name": "Project collection",
+    "parentFolderId": null,
+    "createdAt": "2026-11-30T17:55:59.732Z",
+    "updatedAt": "2026-11-30T17:55:59.732Z"
+  }
+}

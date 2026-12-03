@@ -1,0 +1,2338 @@
+{
+  "id": "kJ44fl198FpDxmnM",
+  "name": "Shopify part",
+  "description": null,
+  "active": true,
+  "activeVersionId": "cd4c86df-5164-4a14-9045-755b4e72dd0f",
+  "createdAt": "2026-11-30T17:57:18.105Z",
+  "updatedAt": "2026-11-30T18:02:16.420Z",
+  "isArchived": false,
+  "versionId": "cd4c86df-5164-4a14-9045-755b4e72dd0f",
+  "versionCounter": 9,
+  "sourceWorkflowId": null,
+  "triggerCount": 2,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 👟 متجر الأحذية | Shopify → Sheets + Stock + Telegram\n**الفكرة في جملة واحدة:**\nأي أوردر جديد على Shopify، الـ workflow بيسجله في شيت `Order`، ويخصم الكمية من مخزون `Inventory`، ويبعت تنبيه Telegram لو وصل لحد إعادة الطلب (`reorder_point`).\n\n**المسار التقني:**\n1. **New Shopify Order**: استقبال حدث `orders/create`\n2. **Split Order Items**: فصل عناصر `line_items`\n3. **Shape Order Row**: استخراج بيانات العميل والمنتج والأسعار\n4. **Add Order To Sheet**: حفظ الأوردر في شيت `Order`\n5. **Find Item & Deduct Stock**: تحديث المخزون في شيت `Inventory`\n6. **Needs Restock?**: فحص `new_quantity <= reorder_point`\n7. **Telegram Alert**: إرسال تنبيه فوري بالمنتج والمقاس والمتبقي",
+        "height": 660,
+        "width": 1852,
+        "color": 4
+      },
+      "id": "0ef7e92d-0e7f-4ec1-b893-6fbda7c458a8",
+      "name": "دليل توثيق الـ Workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "topic": "orders/create"
+      },
+      "id": "ba08d4ee-9dae-46c2-b8f5-b426cacad122",
+      "name": "New Shopify Order1",
+      "webhookId": "0b794620-d793-4d91-985b-f8b4951baecf",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        176
+      ],
+      "credentials": {
+        "shopifyOAuth2Api": {
+          "id": "ry9jkIFf3ylyWCWH",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "line_items",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "7eb86a0f-7066-485b-93ef-19d17e974e96",
+      "name": "Split Order Items1",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        -256,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-order-id",
+              "name": "Order_ID",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "f-order-date",
+              "name": "Order_Date",
+              "value": "={{ $json.created_at }}",
+              "type": "string"
+            },
+            {
+              "id": "f-customer",
+              "name": "Customer_Name",
+              "value": "={{ $json.shipping_address?.name ?? (($json.customer?.first_name ?? \"\") + \" \" + ($json.customer?.last_name ?? \"\")).trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f-phone",
+              "name": "Phone",
+              "value": "={{ $json.shipping_address?.phone ?? $json.customer?.phone ?? $json.phone ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f-address",
+              "name": "Address",
+              "value": "={{ ($json.shipping_address?.address1 ?? \"\") + \", \" + ($json.shipping_address?.city ?? \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "f-product-id",
+              "name": "Product_ID",
+              "value": "={{ $json.line_items.product_id }}",
+              "type": "string"
+            },
+            {
+              "id": "f-product-name",
+              "name": "Product_Name",
+              "value": "={{ $json.line_items.title }}",
+              "type": "string"
+            },
+            {
+              "id": "f-size",
+              "name": "Size",
+              "value": "={{ ($json.line_items.variant_title ?? \"\").split(\" / \")[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "f-color",
+              "name": "Color",
+              "value": "={{ ($json.line_items.variant_title ?? \"\").split(\" / \")[1] ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f-qty",
+              "name": "Quantity",
+              "value": "={{ $json.line_items.quantity }}",
+              "type": "number"
+            },
+            {
+              "id": "f-unit-price",
+              "name": "Unit_Price",
+              "value": "={{ $json.line_items.price }}",
+              "type": "number"
+            },
+            {
+              "id": "f-subtotal",
+              "name": "Subtotal",
+              "value": "={{ $json.line_items.quantity * Number($json.line_items.price) }}",
+              "type": "number"
+            },
+            {
+              "id": "f-total",
+              "name": "Total_Amount",
+              "value": "={{ $json.total_price }}",
+              "type": "number"
+            },
+            {
+              "id": "f-notes",
+              "name": "Notes",
+              "value": "={{ $json.note ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f-status",
+              "name": "Order_Status",
+              "value": "New",
+              "type": "string"
+            },
+            {
+              "id": "f-sku",
+              "name": "variant_id",
+              "value": "={{ String($json.line_items.variant_id) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "556e045e-8c59-48e3-8b05-9b5aae9e14ab",
+      "name": "Shape Order Row1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -32,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "623875150",
+          "cachedResultName": "Order"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order_ID": "={{ $json.Order_ID }}",
+            "Order_Date": "={{ $json.Order_Date }}",
+            "Customer_Name": "={{ $json.Customer_Name }}",
+            "Phone": "={{ $json.Phone }}",
+            "Address": "={{ $json.Address }}",
+            "Product_ID": "={{ $json.Product_ID }}",
+            "Product_Name": "={{ $json.Product_Name }}",
+            "Size": "={{ $json.Size }}",
+            "Color": "={{ $json.Color }}",
+            "Quantity": "={{ $json.Quantity }}",
+            "Unit_Price": "={{ $json.Unit_Price }}",
+            "Subtotal": "={{ $json.Subtotal }}",
+            "Total_Amount": "={{ $json.Total_Amount }}",
+            "Notes": "={{ $json.Notes }}",
+            "Order_Status": "={{ $json.Order_Status }}"
+          },
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order_Date",
+              "displayName": "Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product_ID",
+              "displayName": "Product_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product_Name",
+              "displayName": "Product_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Size",
+              "displayName": "Size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Color",
+              "displayName": "Color",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quantity",
+              "displayName": "Quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Unit_Price",
+              "displayName": "Unit_Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Subtotal",
+              "displayName": "Subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total_Amount",
+              "displayName": "Total_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b93e9dca-be09-42bf-8b92-4ed36a7110b3",
+      "name": "Add Order To Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        192,
+        80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1958885775",
+          "cachedResultName": "Inventory"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "variant_id",
+              "lookupValue": "={{ $json.variant_id }}"
+            }
+          ]
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "FORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          },
+          "returnFirstMatch": true
+        }
+      },
+      "id": "da37ac08-41d5-4854-ab57-6786bdb65ea2",
+      "name": "Find Item In Inventory1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        192,
+        256
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c-sku",
+              "name": "variant_sku",
+              "value": "={{ $json.variant_sku }}",
+              "type": "string"
+            },
+            {
+              "id": "c-name",
+              "name": "item_name",
+              "value": "={{ $json.item_name }}",
+              "type": "string"
+            },
+            {
+              "id": "c-size",
+              "name": "size",
+              "value": "={{ $json.size }}",
+              "type": "string"
+            },
+            {
+              "id": "c-new-qty",
+              "name": "new_quantity",
+              "value": "={{ Number($json.quantity) - Number($(\"Shape Order Row1\").item.json.Quantity) }}",
+              "type": "number"
+            },
+            {
+              "id": "c-reorder",
+              "name": "reorder_point",
+              "value": "={{ Number($json.reorder_point) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e88cb15d-d8db-4184-ae5d-bcf23c8c506c",
+      "name": "Calculate New Stock1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        416,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1958885775",
+          "cachedResultName": "Inventory"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "variant_sku": "={{ $json.variant_sku }}",
+            "quantity": "={{ $json.new_quantity }}"
+          },
+          "matchingColumns": [
+            "variant_sku"
+          ],
+          "schema": [
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "variant_sku",
+              "displayName": "variant_sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "item_name",
+              "displayName": "item_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reorder_point",
+              "displayName": "reorder_point",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "needs_restock",
+              "displayName": "needs_restock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "shopify_product_id",
+              "displayName": "shopify_product_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "inventory_id",
+              "displayName": "inventory_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "variant_id",
+              "displayName": "variant_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "color",
+              "displayName": "color",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e52fd3cb-c056-45a0-91b1-481c37e3e4fd",
+      "name": "Deduct Stock In Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        656,
+        256
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Calculate New Stock1\").item.json.new_quantity }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              },
+              "rightValue": "={{ $(\"Calculate New Stock1\").item.json.reorder_point }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "61cc0d0b-234c-41cc-92f8-6e1293141745",
+      "name": "Needs Restock?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "1304860675",
+        "text": "=⚠️ منتج محتاج Restock\n\nالمنتج: {{ $(\"Calculate New Stock1\").item.json.item_name }}\nالمقاس: {{ $(\"Calculate New Stock1\").item.json.size }}\nSKU: {{ $(\"Calculate New Stock1\").item.json.variant_sku }}\nالمتبقي: {{ $(\"Calculate New Stock1\").item.json.new_quantity }}\nحد إعادة الطلب: {{ $(\"Calculate New Stock1\").item.json.reorder_point }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ تم الطلب بالكامل",
+                    "additionalFields": {
+                      "callback_data": "=sku_full|{{ $('Calculate New Stock1').item.json.variant_sku }}"
+                    }
+                  },
+                  {
+                    "text": "❌ لم يتم طلب حاجة خالص",
+                    "additionalFields": {
+                      "callback_data": "=sku_none|{{ $('Calculate New Stock1').item.json.variant_sku }}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "⚠️ تم طلب جزئي (رفع Excel أو صورة OCR)",
+                    "additionalFields": {
+                      "callback_data": "=sku_partial|{{ $('Calculate New Stock1').item.json.variant_sku }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9deae14c-7497-4d39-8813-5070490aa474",
+      "name": "Telegram Restock Alert1",
+      "webhookId": "6e76040f-62f9-49c4-ad9f-12bac58f8d62",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        240
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "Be1BmIOAUEJwTi0r",
+          "name": "habits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "fdc68744-db0f-4048-b9fa-fa2edd941b19",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        368,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "1304860675",
+        "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "921e834c-2be8-4a0f-9380-4c4be7fc3e41",
+      "name": "Alert Team On Error",
+      "webhookId": "9e488012-5178-4ac7-9254-971909676429",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        736,
+        896
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "QhrSaYhPbiOluFd5",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const store = $getWorkflowStaticData(\"global\");\nconst seen = store.seenQuantities || null;\nconst MAX_PER_RUN = 200;\nconst current = {};\nconst changed = [];\nconst problems = [];\n\nfor (const item of $input.all()) {\n  const r = item.json;\n  const key = String(r.variant_sku || \"\").trim();\n  if (!key) continue;\n  const qty = Number(r.quantity);\n  if (!Number.isInteger(qty) || qty < 0) {\n    problems.push(key + \": invalid quantity (\" + r.quantity + \")\");\n    continue;\n  }\n  const isChanged = seen && seen[key] !== qty;\n  if (isChanged && changed.length >= MAX_PER_RUN) {\n    if (seen[key] !== undefined) current[key] = seen[key];\n    continue;\n  }\n  current[key] = qty;\n  if (!isChanged) continue;\n  const rawId = String(r.inventory_id ?? \"\").replace(/\\.0$/, \"\").trim();\n  if (!rawId) {\n    problems.push(key + \": missing inventory_id\");\n    continue;\n  }\n  changed.push({\n    variant_sku: key,\n    item_name: String(r.item_name || \"\"),\n    size: String(r.size ?? \"\"),\n    desiredQuantity: qty,\n    inventory_item_gid: rawId.startsWith(\"gid://\") ? rawId : \"gid://shopify/InventoryItem/\" + rawId\n  });\n}\n\nstore.seenQuantities = current;\n\nif (problems.length && !changed.length) {\n  throw new Error(\"Rows skipped: \" + problems.join(\"; \"));\n}\nreturn [{ json: { changed, problems, firstRun: !seen } }];"
+      },
+      "id": "5e3e0c1d-f169-44d9-9f64-4a257fbb1307",
+      "name": "Find Changed Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -336,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.changed.length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "314f6fdd-da52-4a59-914b-97a3373b9072",
+      "name": "Any Changes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://1rhuuc-at.myshopify.com/admin/api/2026-10/graphql.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: \"query ReadAvailable($ids: [ID!]!) { nodes(ids: $ids) { ... on InventoryItem { id inventoryLevel(locationId: \\\"gid://shopify/Location/97137524872\\\") { quantities(names: [\\\"available\\\"]) { name quantity } } } } }\", variables: { ids: $json.changed.map(c => c.inventory_item_gid) } }) }}",
+        "options": {}
+      },
+      "id": "8ff76a5e-ffc2-429e-998e-860ac7008a19",
+      "name": "Read Shopify Quantities",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        0,
+        544
+      ],
+      "credentials": {
+        "shopifyOAuth2Api": {
+          "id": "ry9jkIFf3ylyWCWH",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $(\"Find Changed Rows\").first().json;\nconst res = $input.first().json;\nif (res.errors) throw new Error(\"Shopify read failed: \" + JSON.stringify(res.errors));\n\nconst byId = {};\nfor (const n of (res.data?.nodes || [])) {\n  if (!n || !n.id) continue;\n  const q = (n.inventoryLevel?.quantities || []).find(x => x.name === \"available\");\n  if (q) byId[n.id] = Number(q.quantity);\n}\n\nconst toSet = [];\nconst missing = [];\nfor (const c of source.changed) {\n  const actual = byId[c.inventory_item_gid];\n  if (actual === undefined) { missing.push(c.variant_sku + \": not found at the Shopify location\"); continue; }\n  if (actual !== c.desiredQuantity) toSet.push({ ...c, actualQuantity: actual });\n}\n\nconst problems = [...(source.problems || []), ...missing];\nif (!toSet.length && problems.length) {\n  throw new Error(\"Rows skipped: \" + problems.join(\"; \"));\n}\nreturn [{ json: { toSet, problems } }];"
+      },
+      "id": "e64f01cd-6f09-43c0-aa15-0e510bf5ac49",
+      "name": "Compare With Shopify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.toSet.length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3bc2120f-9fd3-4911-acd1-fb75c477e9e8",
+      "name": "Anything To Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://1rhuuc-at.myshopify.com/admin/api/2026-10/graphql.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: \"mutation SetAvailable($input: InventorySetQuantitiesInput!, $idempotencyKey: String!) { inventorySetQuantities(input: $input) @idempotent(key: $idempotencyKey) { userErrors { field message } inventoryAdjustmentGroup { changes { name delta quantityAfterChange } } } }\", variables: { input: { name: \"available\", reason: \"correction\", quantities: $json.toSet.map(c => ({ inventoryItemId: c.inventory_item_gid, locationId: \"gid://shopify/Location/97137524872\", quantity: c.desiredQuantity, changeFromQuantity: null })) }, idempotencyKey: String($execution.id) } }) }}",
+        "options": {}
+      },
+      "id": "5ab4c7a2-650e-4aa6-89f6-ab32e90d4145",
+      "name": "Set Shopify Quantities",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        720,
+        528
+      ],
+      "credentials": {
+        "shopifyOAuth2Api": {
+          "id": "ry9jkIFf3ylyWCWH",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const planned = $(\"Compare With Shopify\").first().json;\nconst res = $input.first().json;\nif (res.errors) throw new Error(\"Shopify update failed: \" + JSON.stringify(res.errors));\nconst errs = res.data?.inventorySetQuantities?.userErrors || [];\nif (errs.length) throw new Error(\"Shopify update failed: \" + errs.map(e => e.message).join(\"; \"));\nif (planned.problems.length) throw new Error(\"Updated \" + planned.toSet.length + \" row(s), but skipped: \" + planned.problems.join(\"; \"));\nreturn planned.toSet.map(c => ({ json: { variant_sku: c.variant_sku, item_name: c.item_name, size: c.size, previousShopifyQuantity: c.actualQuantity, newShopifyQuantity: c.desiredQuantity, status: \"updated\" } }));"
+      },
+      "id": "71595c01-ccfe-4403-bf1f-1c4ec52abe02",
+      "name": "Check Shopify Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Google Sheet → Shopify Stock Sync (Scheduled)",
+        "height": 640,
+        "width": 1856,
+        "color": 4
+      },
+      "id": "7cbad7e1-eae9-45bd-9bc0-3d6c3d429d09",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1958885775,
+          "mode": "list",
+          "cachedResultName": "Inventory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit#gid=1958885775"
+        },
+        "event": "rowUpdate",
+        "options": {}
+      },
+      "id": "04e796f1-5028-4a17-9b18-7868c1173890",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        720
+      ],
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "cxXf7sh23AjUdjzW",
+          "name": "Google Sheets Trigger account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Shopify Order1": {
+      "main": [
+        [
+          {
+            "node": "Split Order Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Order Items1": {
+      "main": [
+        [
+          {
+            "node": "Shape Order Row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape Order Row1": {
+      "main": [
+        [
+          {
+            "node": "Add Order To Sheet1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Find Item In Inventory1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Item In Inventory1": {
+      "main": [
+        [
+          {
+            "node": "Calculate New Stock1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate New Stock1": {
+      "main": [
+        [
+          {
+            "node": "Deduct Stock In Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduct Stock In Sheet1": {
+      "main": [
+        [
+          {
+            "node": "Needs Restock?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Restock?1": {
+      "main": [
+        [
+          {
+            "node": "Telegram Restock Alert1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Alert Team On Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Changed Rows": {
+      "main": [
+        [
+          {
+            "node": "Any Changes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Changes?": {
+      "main": [
+        [
+          {
+            "node": "Read Shopify Quantities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Shopify Quantities": {
+      "main": [
+        [
+          {
+            "node": "Compare With Shopify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare With Shopify": {
+      "main": [
+        [
+          {
+            "node": "Anything To Update?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything To Update?": {
+      "main": [
+        [
+          {
+            "node": "Set Shopify Quantities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Shopify Quantities": {
+      "main": [
+        [
+          {
+            "node": "Check Shopify Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Find Changed Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": {
+    "node:New Shopify Order1": {
+      "webhookId": 2110221320328
+    },
+    "node:Google Sheets Trigger": {},
+    "global": {
+      "seenQuantities": {
+        "SNK-001-40-WHT": 4
+      }
+    }
+  },
+  "pinData": {},
+  "meta": null,
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "kJ44fl198FpDxmnM",
+      "projectId": "4mW1pLwJhgDqWVym",
+      "project": {
+        "id": "4mW1pLwJhgDqWVym",
+        "name": "Ahmed Hamed <ah5735776@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
+        "createdAt": "2026-08-30T22:38:50.026Z",
+        "updatedAt": "2026-08-30T22:42:01.294Z"
+      },
+      "createdAt": "2026-11-30T17:57:18.107Z",
+      "updatedAt": "2026-11-30T17:57:18.107Z"
+    }
+  ],
+  "activeVersion": {
+    "versionId": "cd4c86df-5164-4a14-9045-755b4e72dd0f",
+    "workflowId": "kJ44fl198FpDxmnM",
+    "nodes": [
+      {
+        "parameters": {
+          "content": "## 👟 متجر الأحذية | Shopify → Sheets + Stock + Telegram\n**الفكرة في جملة واحدة:**\nأي أوردر جديد على Shopify، الـ workflow بيسجله في شيت `Order`، ويخصم الكمية من مخزون `Inventory`، ويبعت تنبيه Telegram لو وصل لحد إعادة الطلب (`reorder_point`).\n\n**المسار التقني:**\n1. **New Shopify Order**: استقبال حدث `orders/create`\n2. **Split Order Items**: فصل عناصر `line_items`\n3. **Shape Order Row**: استخراج بيانات العميل والمنتج والأسعار\n4. **Add Order To Sheet**: حفظ الأوردر في شيت `Order`\n5. **Find Item & Deduct Stock**: تحديث المخزون في شيت `Inventory`\n6. **Needs Restock?**: فحص `new_quantity <= reorder_point`\n7. **Telegram Alert**: إرسال تنبيه فوري بالمنتج والمقاس والمتبقي",
+          "height": 660,
+          "width": 1852,
+          "color": 4
+        },
+        "id": "0ef7e92d-0e7f-4ec1-b893-6fbda7c458a8",
+        "name": "دليل توثيق الـ Workflow",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -576,
+          -208
+        ]
+      },
+      {
+        "parameters": {
+          "authentication": "oAuth2",
+          "topic": "orders/create"
+        },
+        "id": "ba08d4ee-9dae-46c2-b8f5-b426cacad122",
+        "name": "New Shopify Order1",
+        "webhookId": "0b794620-d793-4d91-985b-f8b4951baecf",
+        "type": "n8n-nodes-base.shopifyTrigger",
+        "typeVersion": 1,
+        "position": [
+          -448,
+          176
+        ],
+        "credentials": {
+          "shopifyOAuth2Api": {
+            "id": "ry9jkIFf3ylyWCWH",
+            "name": "Shopify account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "fieldToSplitOut": "line_items",
+          "include": "allOtherFields",
+          "options": {}
+        },
+        "id": "7eb86a0f-7066-485b-93ef-19d17e974e96",
+        "name": "Split Order Items1",
+        "type": "n8n-nodes-base.splitOut",
+        "typeVersion": 1.1,
+        "position": [
+          -256,
+          176
+        ]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "f-order-id",
+                "name": "Order_ID",
+                "value": "={{ $json.name }}",
+                "type": "string"
+              },
+              {
+                "id": "f-order-date",
+                "name": "Order_Date",
+                "value": "={{ $json.created_at }}",
+                "type": "string"
+              },
+              {
+                "id": "f-customer",
+                "name": "Customer_Name",
+                "value": "={{ $json.shipping_address?.name ?? (($json.customer?.first_name ?? \"\") + \" \" + ($json.customer?.last_name ?? \"\")).trim() }}",
+                "type": "string"
+              },
+              {
+                "id": "f-phone",
+                "name": "Phone",
+                "value": "={{ $json.shipping_address?.phone ?? $json.customer?.phone ?? $json.phone ?? \"\" }}",
+                "type": "string"
+              },
+              {
+                "id": "f-address",
+                "name": "Address",
+                "value": "={{ ($json.shipping_address?.address1 ?? \"\") + \", \" + ($json.shipping_address?.city ?? \"\") }}",
+                "type": "string"
+              },
+              {
+                "id": "f-product-id",
+                "name": "Product_ID",
+                "value": "={{ $json.line_items.product_id }}",
+                "type": "string"
+              },
+              {
+                "id": "f-product-name",
+                "name": "Product_Name",
+                "value": "={{ $json.line_items.title }}",
+                "type": "string"
+              },
+              {
+                "id": "f-size",
+                "name": "Size",
+                "value": "={{ ($json.line_items.variant_title ?? \"\").split(\" / \")[0] }}",
+                "type": "string"
+              },
+              {
+                "id": "f-color",
+                "name": "Color",
+                "value": "={{ ($json.line_items.variant_title ?? \"\").split(\" / \")[1] ?? \"\" }}",
+                "type": "string"
+              },
+              {
+                "id": "f-qty",
+                "name": "Quantity",
+                "value": "={{ $json.line_items.quantity }}",
+                "type": "number"
+              },
+              {
+                "id": "f-unit-price",
+                "name": "Unit_Price",
+                "value": "={{ $json.line_items.price }}",
+                "type": "number"
+              },
+              {
+                "id": "f-subtotal",
+                "name": "Subtotal",
+                "value": "={{ $json.line_items.quantity * Number($json.line_items.price) }}",
+                "type": "number"
+              },
+              {
+                "id": "f-total",
+                "name": "Total_Amount",
+                "value": "={{ $json.total_price }}",
+                "type": "number"
+              },
+              {
+                "id": "f-notes",
+                "name": "Notes",
+                "value": "={{ $json.note ?? \"\" }}",
+                "type": "string"
+              },
+              {
+                "id": "f-status",
+                "name": "Order_Status",
+                "value": "New",
+                "type": "string"
+              },
+              {
+                "id": "f-sku",
+                "name": "variant_id",
+                "value": "={{ String($json.line_items.variant_id) }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "556e045e-8c59-48e3-8b05-9b5aae9e14ab",
+        "name": "Shape Order Row1",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.5,
+        "position": [
+          -32,
+          176
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "append",
+          "documentId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "mode": "list",
+            "value": "623875150",
+            "cachedResultName": "Order"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Order_ID": "={{ $json.Order_ID }}",
+              "Order_Date": "={{ $json.Order_Date }}",
+              "Customer_Name": "={{ $json.Customer_Name }}",
+              "Phone": "={{ $json.Phone }}",
+              "Address": "={{ $json.Address }}",
+              "Product_ID": "={{ $json.Product_ID }}",
+              "Product_Name": "={{ $json.Product_Name }}",
+              "Size": "={{ $json.Size }}",
+              "Color": "={{ $json.Color }}",
+              "Quantity": "={{ $json.Quantity }}",
+              "Unit_Price": "={{ $json.Unit_Price }}",
+              "Subtotal": "={{ $json.Subtotal }}",
+              "Total_Amount": "={{ $json.Total_Amount }}",
+              "Notes": "={{ $json.Notes }}",
+              "Order_Status": "={{ $json.Order_Status }}"
+            },
+            "schema": [
+              {
+                "id": "Order_ID",
+                "displayName": "Order_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Order_Date",
+                "displayName": "Order_Date",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Customer_Name",
+                "displayName": "Customer_Name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Phone",
+                "displayName": "Phone",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Address",
+                "displayName": "Address",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Product_ID",
+                "displayName": "Product_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Product_Name",
+                "displayName": "Product_Name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Size",
+                "displayName": "Size",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Color",
+                "displayName": "Color",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Quantity",
+                "displayName": "Quantity",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Unit_Price",
+                "displayName": "Unit_Price",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Subtotal",
+                "displayName": "Subtotal",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Total_Amount",
+                "displayName": "Total_Amount",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Notes",
+                "displayName": "Notes",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "Order_Status",
+                "displayName": "Order_Status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "b93e9dca-be09-42bf-8b92-4ed36a7110b3",
+        "name": "Add Order To Sheet1",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          192,
+          80
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "mode": "list",
+            "value": "1958885775",
+            "cachedResultName": "Inventory"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "variant_id",
+                "lookupValue": "={{ $json.variant_id }}"
+              }
+            ]
+          },
+          "options": {
+            "outputFormatting": {
+              "values": {
+                "general": "FORMATTED_VALUE",
+                "date": "FORMATTED_STRING"
+              }
+            },
+            "returnFirstMatch": true
+          }
+        },
+        "id": "da37ac08-41d5-4854-ab57-6786bdb65ea2",
+        "name": "Find Item In Inventory1",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          192,
+          256
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "c-sku",
+                "name": "variant_sku",
+                "value": "={{ $json.variant_sku }}",
+                "type": "string"
+              },
+              {
+                "id": "c-name",
+                "name": "item_name",
+                "value": "={{ $json.item_name }}",
+                "type": "string"
+              },
+              {
+                "id": "c-size",
+                "name": "size",
+                "value": "={{ $json.size }}",
+                "type": "string"
+              },
+              {
+                "id": "c-new-qty",
+                "name": "new_quantity",
+                "value": "={{ Number($json.quantity) - Number($(\"Shape Order Row1\").item.json.Quantity) }}",
+                "type": "number"
+              },
+              {
+                "id": "c-reorder",
+                "name": "reorder_point",
+                "value": "={{ Number($json.reorder_point) }}",
+                "type": "number"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "e88cb15d-d8db-4184-ae5d-bcf23c8c506c",
+        "name": "Calculate New Stock1",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.5,
+        "position": [
+          416,
+          256
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "mode": "list",
+            "value": "1958885775",
+            "cachedResultName": "Inventory"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "variant_sku": "={{ $json.variant_sku }}",
+              "quantity": "={{ $json.new_quantity }}"
+            },
+            "matchingColumns": [
+              "variant_sku"
+            ],
+            "schema": [
+              {
+                "id": "sku",
+                "displayName": "sku",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "variant_sku",
+                "displayName": "variant_sku",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "item_name",
+                "displayName": "item_name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "size",
+                "displayName": "size",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "quantity",
+                "displayName": "quantity",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "reorder_point",
+                "displayName": "reorder_point",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "needs_restock",
+                "displayName": "needs_restock",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "shopify_product_id",
+                "displayName": "shopify_product_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "inventory_id",
+                "displayName": "inventory_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "variant_id",
+                "displayName": "variant_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "color",
+                "displayName": "color",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "e52fd3cb-c056-45a0-91b1-481c37e3e4fd",
+        "name": "Deduct Stock In Sheet1",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          656,
+          256
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 1
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $(\"Calculate New Stock1\").item.json.new_quantity }}",
+                "operator": {
+                  "type": "number",
+                  "operation": "lte"
+                },
+                "rightValue": "={{ $(\"Calculate New Stock1\").item.json.reorder_point }}"
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "61cc0d0b-234c-41cc-92f8-6e1293141745",
+        "name": "Needs Restock?1",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          864,
+          256
+        ]
+      },
+      {
+        "parameters": {
+          "chatId": "1304860675",
+          "text": "=⚠️ منتج محتاج Restock\n\nالمنتج: {{ $(\"Calculate New Stock1\").item.json.item_name }}\nالمقاس: {{ $(\"Calculate New Stock1\").item.json.size }}\nSKU: {{ $(\"Calculate New Stock1\").item.json.variant_sku }}\nالمتبقي: {{ $(\"Calculate New Stock1\").item.json.new_quantity }}\nحد إعادة الطلب: {{ $(\"Calculate New Stock1\").item.json.reorder_point }}",
+          "replyMarkup": "inlineKeyboard",
+          "inlineKeyboard": {
+            "rows": [
+              {
+                "row": {
+                  "buttons": [
+                    {
+                      "text": "✅ تم الطلب بالكامل",
+                      "additionalFields": {
+                        "callback_data": "=sku_full|{{ $('Calculate New Stock1').item.json.variant_sku }}"
+                      }
+                    },
+                    {
+                      "text": "❌ لم يتم طلب حاجة خالص",
+                      "additionalFields": {
+                        "callback_data": "=sku_none|{{ $('Calculate New Stock1').item.json.variant_sku }}"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "row": {
+                  "buttons": [
+                    {
+                      "text": "⚠️ تم طلب جزئي (رفع Excel أو صورة OCR)",
+                      "additionalFields": {
+                        "callback_data": "=sku_partial|{{ $('Calculate New Stock1').item.json.variant_sku }}"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        },
+        "id": "9deae14c-7497-4d39-8813-5070490aa474",
+        "name": "Telegram Restock Alert1",
+        "webhookId": "6e76040f-62f9-49c4-ad9f-12bac58f8d62",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1120,
+          240
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "Be1BmIOAUEJwTi0r",
+            "name": "habits"
+          }
+        }
+      },
+      {
+        "parameters": {},
+        "id": "fdc68744-db0f-4048-b9fa-fa2edd941b19",
+        "name": "On Workflow Error",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeVersion": 1,
+        "position": [
+          368,
+          896
+        ]
+      },
+      {
+        "parameters": {
+          "chatId": "1304860675",
+          "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
+          "additionalFields": {
+            "appendAttribution": false,
+            "parse_mode": "Markdown"
+          }
+        },
+        "id": "921e834c-2be8-4a0f-9380-4c4be7fc3e41",
+        "name": "Alert Team On Error",
+        "webhookId": "9e488012-5178-4ac7-9254-971909676429",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          736,
+          896
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "QhrSaYhPbiOluFd5",
+            "name": "Telegram account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const store = $getWorkflowStaticData(\"global\");\nconst seen = store.seenQuantities || null;\nconst MAX_PER_RUN = 200;\nconst current = {};\nconst changed = [];\nconst problems = [];\n\nfor (const item of $input.all()) {\n  const r = item.json;\n  const key = String(r.variant_sku || \"\").trim();\n  if (!key) continue;\n  const qty = Number(r.quantity);\n  if (!Number.isInteger(qty) || qty < 0) {\n    problems.push(key + \": invalid quantity (\" + r.quantity + \")\");\n    continue;\n  }\n  const isChanged = seen && seen[key] !== qty;\n  if (isChanged && changed.length >= MAX_PER_RUN) {\n    if (seen[key] !== undefined) current[key] = seen[key];\n    continue;\n  }\n  current[key] = qty;\n  if (!isChanged) continue;\n  const rawId = String(r.inventory_id ?? \"\").replace(/\\.0$/, \"\").trim();\n  if (!rawId) {\n    problems.push(key + \": missing inventory_id\");\n    continue;\n  }\n  changed.push({\n    variant_sku: key,\n    item_name: String(r.item_name || \"\"),\n    size: String(r.size ?? \"\"),\n    desiredQuantity: qty,\n    inventory_item_gid: rawId.startsWith(\"gid://\") ? rawId : \"gid://shopify/InventoryItem/\" + rawId\n  });\n}\n\nstore.seenQuantities = current;\n\nif (problems.length && !changed.length) {\n  throw new Error(\"Rows skipped: \" + problems.join(\"; \"));\n}\nreturn [{ json: { changed, problems, firstRun: !seen } }];"
+        },
+        "id": "5e3e0c1d-f169-44d9-9f64-4a257fbb1307",
+        "name": "Find Changed Rows",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -336,
+          720
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 1
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.changed.length }}",
+                "operator": {
+                  "type": "number",
+                  "operation": "gt"
+                },
+                "rightValue": 0
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "314f6fdd-da52-4a59-914b-97a3373b9072",
+        "name": "Any Changes?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -160,
+          720
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://1rhuuc-at.myshopify.com/admin/api/2026-10/graphql.json",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "shopifyOAuth2Api",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ query: \"query ReadAvailable($ids: [ID!]!) { nodes(ids: $ids) { ... on InventoryItem { id inventoryLevel(locationId: \\\"gid://shopify/Location/97137524872\\\") { quantities(names: [\\\"available\\\"]) { name quantity } } } } }\", variables: { ids: $json.changed.map(c => c.inventory_item_gid) } }) }}",
+          "options": {}
+        },
+        "id": "8ff76a5e-ffc2-429e-998e-860ac7008a19",
+        "name": "Read Shopify Quantities",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          0,
+          544
+        ],
+        "credentials": {
+          "shopifyOAuth2Api": {
+            "id": "ry9jkIFf3ylyWCWH",
+            "name": "Shopify account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const source = $(\"Find Changed Rows\").first().json;\nconst res = $input.first().json;\nif (res.errors) throw new Error(\"Shopify read failed: \" + JSON.stringify(res.errors));\n\nconst byId = {};\nfor (const n of (res.data?.nodes || [])) {\n  if (!n || !n.id) continue;\n  const q = (n.inventoryLevel?.quantities || []).find(x => x.name === \"available\");\n  if (q) byId[n.id] = Number(q.quantity);\n}\n\nconst toSet = [];\nconst missing = [];\nfor (const c of source.changed) {\n  const actual = byId[c.inventory_item_gid];\n  if (actual === undefined) { missing.push(c.variant_sku + \": not found at the Shopify location\"); continue; }\n  if (actual !== c.desiredQuantity) toSet.push({ ...c, actualQuantity: actual });\n}\n\nconst problems = [...(source.problems || []), ...missing];\nif (!toSet.length && problems.length) {\n  throw new Error(\"Rows skipped: \" + problems.join(\"; \"));\n}\nreturn [{ json: { toSet, problems } }];"
+        },
+        "id": "e64f01cd-6f09-43c0-aa15-0e510bf5ac49",
+        "name": "Compare With Shopify",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          240,
+          544
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 1
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.toSet.length }}",
+                "operator": {
+                  "type": "number",
+                  "operation": "gt"
+                },
+                "rightValue": 0
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "3bc2120f-9fd3-4911-acd1-fb75c477e9e8",
+        "name": "Anything To Update?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          480,
+          544
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://1rhuuc-at.myshopify.com/admin/api/2026-10/graphql.json",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "shopifyOAuth2Api",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ query: \"mutation SetAvailable($input: InventorySetQuantitiesInput!, $idempotencyKey: String!) { inventorySetQuantities(input: $input) @idempotent(key: $idempotencyKey) { userErrors { field message } inventoryAdjustmentGroup { changes { name delta quantityAfterChange } } } }\", variables: { input: { name: \"available\", reason: \"correction\", quantities: $json.toSet.map(c => ({ inventoryItemId: c.inventory_item_gid, locationId: \"gid://shopify/Location/97137524872\", quantity: c.desiredQuantity, changeFromQuantity: null })) }, idempotencyKey: String($execution.id) } }) }}",
+          "options": {}
+        },
+        "id": "5ab4c7a2-650e-4aa6-89f6-ab32e90d4145",
+        "name": "Set Shopify Quantities",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          720,
+          528
+        ],
+        "credentials": {
+          "shopifyOAuth2Api": {
+            "id": "ry9jkIFf3ylyWCWH",
+            "name": "Shopify account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const planned = $(\"Compare With Shopify\").first().json;\nconst res = $input.first().json;\nif (res.errors) throw new Error(\"Shopify update failed: \" + JSON.stringify(res.errors));\nconst errs = res.data?.inventorySetQuantities?.userErrors || [];\nif (errs.length) throw new Error(\"Shopify update failed: \" + errs.map(e => e.message).join(\"; \"));\nif (planned.problems.length) throw new Error(\"Updated \" + planned.toSet.length + \" row(s), but skipped: \" + planned.problems.join(\"; \"));\nreturn planned.toSet.map(c => ({ json: { variant_sku: c.variant_sku, item_name: c.item_name, size: c.size, previousShopifyQuantity: c.actualQuantity, newShopifyQuantity: c.desiredQuantity, status: \"updated\" } }));"
+        },
+        "id": "71595c01-ccfe-4403-bf1f-1c4ec52abe02",
+        "name": "Check Shopify Result",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          960,
+          528
+        ]
+      },
+      {
+        "parameters": {
+          "content": "Google Sheet → Shopify Stock Sync (Scheduled)",
+          "height": 640,
+          "width": 1856,
+          "color": 4
+        },
+        "id": "7cbad7e1-eae9-45bd-9bc0-3d6c3d429d09",
+        "name": "Sticky Note6",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -576,
+          480
+        ]
+      },
+      {
+        "parameters": {
+          "pollTimes": {
+            "item": [
+              {
+                "mode": "everyHour"
+              }
+            ]
+          },
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": 1958885775,
+            "mode": "list",
+            "cachedResultName": "Inventory",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit#gid=1958885775"
+          },
+          "event": "rowUpdate",
+          "options": {}
+        },
+        "id": "04e796f1-5028-4a17-9b18-7868c1173890",
+        "name": "Google Sheets Trigger",
+        "type": "n8n-nodes-base.googleSheetsTrigger",
+        "typeVersion": 1,
+        "position": [
+          -544,
+          720
+        ],
+        "credentials": {
+          "googleSheetsTriggerOAuth2Api": {
+            "id": "cxXf7sh23AjUdjzW",
+            "name": "Google Sheets Trigger account 2"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "New Shopify Order1": {
+        "main": [
+          [
+            {
+              "node": "Split Order Items1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Split Order Items1": {
+        "main": [
+          [
+            {
+              "node": "Shape Order Row1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Shape Order Row1": {
+        "main": [
+          [
+            {
+              "node": "Add Order To Sheet1",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Find Item In Inventory1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Find Item In Inventory1": {
+        "main": [
+          [
+            {
+              "node": "Calculate New Stock1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Calculate New Stock1": {
+        "main": [
+          [
+            {
+              "node": "Deduct Stock In Sheet1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Deduct Stock In Sheet1": {
+        "main": [
+          [
+            {
+              "node": "Needs Restock?1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Needs Restock?1": {
+        "main": [
+          [
+            {
+              "node": "Telegram Restock Alert1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "On Workflow Error": {
+        "main": [
+          [
+            {
+              "node": "Alert Team On Error",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Find Changed Rows": {
+        "main": [
+          [
+            {
+              "node": "Any Changes?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Any Changes?": {
+        "main": [
+          [
+            {
+              "node": "Read Shopify Quantities",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Read Shopify Quantities": {
+        "main": [
+          [
+            {
+              "node": "Compare With Shopify",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Compare With Shopify": {
+        "main": [
+          [
+            {
+              "node": "Anything To Update?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Anything To Update?": {
+        "main": [
+          [
+            {
+              "node": "Set Shopify Quantities",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Shopify Quantities": {
+        "main": [
+          [
+            {
+              "node": "Check Shopify Result",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Google Sheets Trigger": {
+        "main": [
+          [
+            {
+              "node": "Find Changed Rows",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [],
+    "authors": "Ahmed Hamed",
+    "name": "Version cd4c86df",
+    "description": "",
+    "autosaved": true,
+    "createdAt": "2026-11-30T18:02:16.422Z",
+    "updatedAt": "2026-11-30T18:28:54.000Z",
+    "workflowPublishHistory": [
+      {
+        "id": 1234,
+        "workflowId": "kJ44fl198FpDxmnM",
+        "versionId": "cd4c86df-5164-4a14-9045-755b4e72dd0f",
+        "event": "activated",
+        "userId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
+        "createdAt": "2026-11-30T18:28:54.141Z"
+      }
+    ]
+  },
+  "parentFolder": {
+    "id": "ahju6qKGMENTssDl",
+    "name": "Project collection",
+    "parentFolderId": null,
+    "createdAt": "2026-11-30T17:55:59.732Z",
+    "updatedAt": "2026-11-30T17:55:59.732Z"
+  }
+}

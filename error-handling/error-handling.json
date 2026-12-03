@@ -1,0 +1,54 @@
+{
+  "id": "awUXnr14rarvgPJs",
+  "name": "Error handling",
+  "description": null,
+  "active": false,
+  "activeVersionId": null,
+  "createdAt": "2026-11-30T18:07:45.288Z",
+  "updatedAt": "2026-11-30T18:07:45.288Z",
+  "isArchived": false,
+  "versionId": "4224c266-751d-4c62-8cd7-3e2fe83f31ce",
+  "versionCounter": 1,
+  "sourceWorkflowId": null,
+  "triggerCount": 0,
+  "nodes": [],
+  "connections": {},
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": null,
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "awUXnr14rarvgPJs",
+      "projectId": "4mW1pLwJhgDqWVym",
+      "project": {
+        "id": "4mW1pLwJhgDqWVym",
+        "name": "Ahmed Hamed <ah5735776@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
+        "createdAt": "2026-08-30T22:38:50.026Z",
+        "updatedAt": "2026-08-30T22:42:01.294Z"
+      },
+      "createdAt": "2026-11-30T18:07:45.291Z",
+      "updatedAt": "2026-11-30T18:07:45.291Z"
+    }
+  ],
+  "activeVersion": null,
+  "parentFolder": {
+    "id": "ahju6qKGMENTssDl",
+    "name": "Project collection",
+    "parentFolderId": null,
+    "createdAt": "2026-11-30T17:55:59.732Z",
+    "updatedAt": "2026-11-30T17:55:59.732Z"
+  }
+}

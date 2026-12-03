@@ -1,0 +1,3994 @@
+{
+  "id": "qmbuj7w2PzzqXRUx",
+  "name": "Confirmation & creating waybill",
+  "description": null,
+  "active": true,
+  "activeVersionId": "4047e360-1deb-4995-af64-9935c7f0261c",
+  "createdAt": "2026-11-30T18:05:41.186Z",
+  "updatedAt": "2026-12-02T21:31:41.461Z",
+  "isArchived": false,
+  "versionId": "e0fa36e0-5cd3-4079-bdea-d2acaa8088b0",
+  "versionCounter": 14,
+  "sourceWorkflowId": null,
+  "triggerCount": 2,
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 623875150,
+          "mode": "list",
+          "cachedResultName": "Order",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit#gid=623875150"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "1fa406d8-0200-406a-95c8-c662fcb8c35f",
+      "name": "New Order In Sheet",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        -144
+      ],
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "cxXf7sh23AjUdjzW",
+          "name": "Google Sheets Trigger account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.Order_Status }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "New",
+              "id": "ef092c50-1993-4fd0-aaff-078fae0deeb6"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b28d5ef5-ceb6-4fdc-98b2-a0ca8eea8f73",
+      "name": "Is New Order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -336,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "623875150",
+          "cachedResultName": "Order"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order_ID": "={{ $json.Order_ID }}",
+            "Order_Status": "Pending Confirmation"
+          },
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Date",
+              "displayName": "Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Product_ID",
+              "displayName": "Product_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Product_Name",
+              "displayName": "Product_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Size",
+              "displayName": "Size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Color",
+              "displayName": "Color",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Quantity",
+              "displayName": "Quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Unit_Price",
+              "displayName": "Unit_Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Subtotal",
+              "displayName": "Subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Amount",
+              "displayName": "Total_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "535b58f7-5e7b-469d-9e6b-c6d2f97f74ec",
+      "name": "Set Status Pending",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -128,
+        -160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cc-action-confirm",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "confirm",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7da4e128-a3f2-468e-af53-17c165b0ebb5",
+      "name": "Customer Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "623875150",
+          "cachedResultName": "Order"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order_ID": "={{ $json.Order_ID }}",
+            "Order_Status": "Confirmed"
+          },
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Date",
+              "displayName": "Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Product_ID",
+              "displayName": "Product_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Product_Name",
+              "displayName": "Product_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Size",
+              "displayName": "Size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Color",
+              "displayName": "Color",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Quantity",
+              "displayName": "Quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Unit_Price",
+              "displayName": "Unit_Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Subtotal",
+              "displayName": "Subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Amount",
+              "displayName": "Total_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "34cafca2-e073-4cd7-88a5-fe98ab9f79aa",
+      "name": "Update Status Confirmed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        784,
+        -176
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "AUTO",
+        "remoteJid": "={{ $('Match Customer Order').item.json.customer_wa_phone }}",
+        "messageText": "=✅ تم تأكيد طلبك رقم {{ $('Match Customer Order').item.json.Order_ID }} بنجاح!\n\nجاري تجهيز الأوردر حالياً، وستصلك رسالة قريباً برقم التتبع. شكراً لطلبك معنا 🙏",
+        "options_message": {}
+      },
+      "id": "56eedf34-b3a8-4b3f-a11b-133f769e256f",
+      "name": "Notify Customer Confirmed",
+      "webhookId": "4927e8de-b37b-4cd3-b769-be4f9fc7b4a3",
+      "type": "n8n-nodes-evolution-api-english.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        -176
+      ],
+      "credentials": {
+        "evolutionApi": {
+          "id": "NhDRBWzYdvdCt5BD",
+          "name": "Evolution account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "1304860675",
+        "message": "=📦 طلب مؤكد من العميل — يرجى التغليف ثم تأكيد إصدار الشحن:\n\n🧾 رقم الطلب: {{ $('Match Customer Order').item.json.Order_ID }}\n👤 العميل: {{ $('Match Customer Order').item.json.Customer_Name }}\n👟 المنتج: {{ $('Match Customer Order').item.json.Product_Name }} (مقاس {{ $('Match Customer Order').item.json.Size }})\n🔢 الكمية: {{ $('Match Customer Order').item.json.Quantity }}\n📍 العنوان: {{ $('Match Customer Order').item.json.Address }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ تم التغليف - إصدار الشحن",
+            "disapproveLabel": "❌ تعليق التغليف"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "23bc383f-39ef-4c57-8b2e-01449ab86a89",
+      "name": "Notify Packing Team",
+      "webhookId": "ab2a2e2b-4555-4201-9175-e2b0ac1f94b2",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        48
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "fcR4c4XCul1rsWrS",
+          "name": "Crypto anal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "623875150",
+          "cachedResultName": "Order"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order_ID": "={{ $json.Order_ID }}",
+            "Order_Status": "Cancelled"
+          },
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Date",
+              "displayName": "Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Product_ID",
+              "displayName": "Product_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Product_Name",
+              "displayName": "Product_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Size",
+              "displayName": "Size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Color",
+              "displayName": "Color",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Quantity",
+              "displayName": "Quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Unit_Price",
+              "displayName": "Unit_Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Subtotal",
+              "displayName": "Subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Amount",
+              "displayName": "Total_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1d44a10d-bb47-498d-b0ce-d264255919d9",
+      "name": "Update Status Cancelled",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -304,
+        256
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "AUTO",
+        "remoteJid": "={{ $('Match Customer Order').item.json.customer_wa_phone }}",
+        "messageText": "=❌ تم إلغاء طلبك رقم {{ $('Match Customer Order').item.json.Order_ID }} بناءً على طلبك.\n\nتم إرجاع الكمية للمخزون. يسعدنا خدمتك في أي وقت آخر 🙏",
+        "options_message": {}
+      },
+      "id": "b34940b0-f8d5-446b-86a9-9efdeef8dcbe",
+      "name": "Notify Customer Cancelled",
+      "webhookId": "2c3e3eaf-34b0-4b4a-a773-a7b7e99fa720",
+      "type": "n8n-nodes-evolution-api-english.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        816,
+        80
+      ],
+      "credentials": {
+        "evolutionApi": {
+          "id": "NhDRBWzYdvdCt5BD",
+          "name": "Evolution account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "confirmation flow",
+        "height": 656,
+        "width": 1872,
+        "color": 6
+      },
+      "id": "a36dc4ab-bf4f-4afe-8d0b-e444eedbcd6f",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "make order",
+        "height": 656,
+        "width": 2000,
+        "color": 3
+      },
+      "id": "8b8b943c-c415-42d4-a7da-c333ba5fa248",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "623875150",
+          "mode": "list",
+          "cachedResultName": "Order"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order_ID",
+              "lookupValue": "={{ $('Match Customer Order').item.json?.Order_ID || $json.body?.order_id || $json.order_id || '#1010' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7c613b57-7846-4916-b89c-ce437e37b40e",
+      "name": "Z3: Get Order Details",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1392,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => {\n  const order = item.json;\n  const cleanOrderId = String(order.Order_ID || \"\").replace(\"#\", \"\");\n\n  let phone = String(order.Phone || \"\").replace(/[^0-9]/g, \"\");\n  if (/^1[0125][0-9]{8}$/.test(phone)) phone = \"0\" + phone;\n  else if (phone.startsWith(\"201\") && phone.length === 12) phone = phone.slice(1);\n\n  const isValidPhone = /^01[0125][0-9]{8}$/.test(phone);\n  const isValidAddress = String(order.Address || \"\").trim().length >= 8;\n\n  if (!isValidPhone || !isValidAddress) {\n    throw new Error(`Shipping validation failed for ${order.Order_ID}: Invalid Phone or Short Address.`);\n  }\n\n  const trackingNumber = `BST-2026-${cleanOrderId}`;\n  const waybillUrl = `https://bosta.co/tracking-simulator?b=${trackingNumber}`;\n\n  return {\n    json: {\n      order_id: order.Order_ID,\n      tracking_number: trackingNumber,\n      carrier: \"bosta\",\n      customer_name: order.Customer_Name,\n      email: order.Email || \"customer@example.com\",\n      phone: phone,\n      address: order.Address || \"\",\n      product_name: order.Product_Name || \"\",\n      size: order.Size || \"\",\n      total_amount: order.Total_Amount || \"\",\n      zone: order.Zone || \"Cairo\",\n      status: \"created\",\n      carrier_status: \"10\",\n      waybill_url: waybillUrl,\n      last_updated: new Date().toISOString(),\n      survey_sent: \"NO\",\n      ordered_qty: Number(order.Quantity || 1),\n      variant_sku: `${order.sku || 'SNK-001'}-${order.Size || '42'}`\n    }\n  };\n});"
+      },
+      "id": "3df86d7d-98ad-4a3e-8f8f-42d16fd84333",
+      "name": "Z3: Validate & Generate Bosta Waybill",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Shipments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.order_id }}",
+            "tracking_number": "={{ $('Z3: Call Virtual Courier').item.json.tracking_number }}",
+            "carrier": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.carrier }}",
+            "customer_name": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.customer_name }}",
+            "email": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.email }}",
+            "phone": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.phone }}",
+            "zone": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.zone }}",
+            "status": "={{ $('Z3: Call Virtual Courier').item.json.status }}",
+            "carrier_status": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.carrier_status }}",
+            "waybill_url": "={{ $('Z3: Call Virtual Courier').item.json.waybill_url }}",
+            "last_updated": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.last_updated }}",
+            "survey_sent": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.survey_sent }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tracking_number",
+              "displayName": "tracking_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "carrier",
+              "displayName": "carrier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "zone",
+              "displayName": "zone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "carrier_status",
+              "displayName": "carrier_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "waybill_url",
+              "displayName": "waybill_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated",
+              "displayName": "last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "survey_sent",
+              "displayName": "survey_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0a651ac4-247f-47d7-83c7-3df41509860c",
+      "name": "Z3: Append to Shipments Tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "1958885775",
+          "mode": "list",
+          "cachedResultName": "Inventory"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "item_name",
+              "lookupValue": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.product_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51cfc12c-406b-409b-a489-52945973c1e6",
+      "name": "Z3: Find Item in Inventory (Deduct)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "position": [
+        2240,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json).filter(i => i.variant_sku);\nconst shipment = $('Z3: Validate & Generate Bosta Waybill').item.json;\nconst targetSize = String(shipment.size || '').trim();\nconst inv = items.find(i => String(i.size || '').trim() === targetSize) || items[0];\n\nif (!inv) {\n  return [{\n    json: {\n      variant_sku: shipment.variant_sku,\n      new_quantity: 0,\n      needs_restock: 'TRUE',\n      tracking_number: shipment.tracking_number,\n      waybill_url: shipment.waybill_url\n    }\n  }];\n}\n\nconst currentQuantity = Number(inv.quantity || 0);\nconst reorderPoint = Number(inv.reorder_point || 5);\n\nreturn [{\n  json: {\n    variant_sku: inv.variant_sku,\n    new_quantity: currentQuantity,\n    needs_restock: currentQuantity <= reorderPoint ? 'TRUE' : 'FALSE',\n    tracking_number: shipment.tracking_number,\n    waybill_url: shipment.waybill_url\n  }\n}];"
+      },
+      "id": "9a35aa46-2e80-4e59-b7a1-0d47f6c233be",
+      "name": "Z3: Calculate Physical Stock Deduction",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "1958885775",
+          "mode": "list",
+          "cachedResultName": "Inventory"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "variant_sku": "={{ $json.variant_sku }}",
+            "quantity": "={{ $json.new_quantity }}",
+            "needs_restock": "={{ $json.needs_restock }}"
+          },
+          "matchingColumns": [
+            "variant_sku"
+          ],
+          "schema": [
+            {
+              "id": "variant_sku",
+              "displayName": "variant_sku",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "needs_restock",
+              "displayName": "needs_restock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43f9c511-00d7-4855-a59f-46de2c5cc53d",
+      "name": "Z3: Update Inventory Physical Stock",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2720,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "623875150",
+          "mode": "list",
+          "cachedResultName": "Order"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order_ID": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.order_id }}",
+            "Order_Status": "Shipped",
+            "Notes": "={{ 'Tracking: ' + $('Z3: Call Virtual Courier').item.json.tracking_number + ' | ' + $('Z3: Call Virtual Courier').item.json.waybill_url }}"
+          },
+          "matchingColumns": [
+            "Order_ID"
+          ],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "85a18cda-66c9-4994-8352-ff848630daaa",
+      "name": "Z3: Update Order to Shipped",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2896,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://18.212.161.38.sslip.io/webhook/simulate-tracking",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ order_id: $('Z3: Validate & Generate Bosta Waybill').item.json.order_id, tracking_number: $('Z3: Call Virtual Courier').item.json.tracking_number }) }}",
+        "options": {}
+      },
+      "id": "ddcc7bbb-2d18-4465-80e8-abb546a08e79",
+      "name": "Z3: Send Waybill to Customer",
+      "webhookId": "1288bb4b-68b3-4f1b-abd7-d7be641a6c09",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3088,
+        48
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "AUTO",
+        "remoteJid": "={{ (() => { const d = String($('New Order In Sheet').item.json.Phone || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "messageText": "=أهلاً يا {{ $(\"New Order In Sheet\").item.json.Customer_Name }} 👋\n\nاستلمنا طلبك بنجاح، يرجى مراجعة التفاصيل وتأكيد الأوردر:\n\n🧾 رقم الطلب: {{ $(\"New Order In Sheet\").item.json.Order_ID }}\n👟 المنتج: {{ $(\"New Order In Sheet\").item.json.Product_Name }}\n📏 المقاس: {{ $(\"New Order In Sheet\").item.json.Size }}\n🔢 الكمية: {{ $(\"New Order In Sheet\").item.json.Quantity }}\n💰 الإجمالي: {{ $(\"New Order In Sheet\").item.json.Total_Amount }} ج.م\n📍 العنوان: {{ $(\"New Order In Sheet\").item.json.Address }}\n📞 التليفون: {{ $(\"New Order In Sheet\").item.json.Phone }}\n\nهل البيانات مظبوطة ونأكد الطلب؟\nللتاكيد اضغط : 101\nلإلغاء الطلب : 202 \n\n*. \"من فضلك لاتكتب اي شئ اخر غير الرد المرفق \"101\" او \"202*\n\n\n\n",
+        "options_message": {}
+      },
+      "id": "ae7dd054-6914-4692-bf0c-dd610f85b06f",
+      "name": "Send text",
+      "type": "n8n-nodes-evolution-api-english.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        144,
+        -160
+      ],
+      "credentials": {
+        "evolutionApi": {
+          "id": "NhDRBWzYdvdCt5BD",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "instanceName": "AUTO",
+        "options": {}
+      },
+      "id": "c8444029-d332-4663-a991-c1c4d77761af",
+      "name": "Evolution API Trigger",
+      "webhookId": "6617cf64-fbe1-46bc-8ec9-e839583baeba",
+      "type": "n8n-nodes-evolution-api-english.evolutionApiTrigger",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        32
+      ],
+      "credentials": {
+        "evolutionApi": {
+          "id": "NhDRBWzYdvdCt5BD",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.item.json;\nconst event = String(payload.event || payload.eventNormalized || '').toLowerCase();\nconst data = payload.data || {};\nconst key = data.key || {};\n\n// Ignore messages sent by the bot itself or non-message events\nif (key.fromMe === true || (event && !event.includes('messages'))) {\n  return [{ json: { action: 'ignore', reason: 'fromMe or non-message event' } }];\n}\n\nconst msgObj = data.message || {};\nconst text = String(\n  msgObj.conversation ||\n  msgObj.extendedTextMessage?.text ||\n  msgObj.imageMessage?.caption ||\n  ''\n).trim();\n\nlet action = 'ignore';\nif (text.includes('101')) action = 'confirm';\nelse if (text.includes('202')) action = 'cancel';\n\nconst remoteJid = String(key.remoteJid || '');\nconst isLid = remoteJid.endsWith('@lid');\nconst rawPhone = isLid ? '' : remoteJid.split('@')[0].replace(/[^0-9]/g, '');\n\nreturn [{\n  json: {\n    action,\n    text,\n    remoteJid,\n    isLid,\n    rawPhone,\n    pushName: data.pushName || '',\n    sender: payload.sender || ''\n  }\n}];"
+      },
+      "id": "8fe002d6-a71d-44fb-9442-619e1abf70ee",
+      "name": "Parse WhatsApp Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -336,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "valid-wa-action",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "ignore",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "daab3d60-3d92-48c2-9b2f-693081c33883",
+      "name": "Is Valid Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -128,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "623875150",
+          "mode": "list",
+          "cachedResultName": "Order"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order_Status",
+              "lookupValue": "Pending Confirmation"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "31586756-0afe-4dbb-9718-ad77066a3b99",
+      "name": "Get Pending Orders",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        144,
+        16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const wa = $('Parse WhatsApp Reply').item.json;\nconst orders = $input.all().map(i => i.json).filter(o => o.Order_ID);\n\nif (!orders.length) {\n  throw new Error('No Pending Confirmation orders found in Sheet.');\n}\n\nconst norm = (p) => String(p || '').replace(/[^0-9]/g, '').slice(-10);\nlet matched = null;\n\nif (wa.rawPhone) {\n  const target = norm(wa.rawPhone);\n  matched = orders.find(o => norm(o.Phone) === target);\n}\n\n// Fallback for WhatsApp @lid privacy JIDs: pick most recent pending order\nif (!matched) {\n  matched = orders[orders.length - 1];\n}\n\nconst rawOrderPhone = String(matched.Phone || '').replace(/[^0-9]/g, '');\nlet customerWaPhone = rawOrderPhone;\nif (customerWaPhone.startsWith('01') && customerWaPhone.length === 11) {\n  customerWaPhone = '+2' + customerWaPhone;\n} else if (/^1[0125][0-9]{8}$/.test(customerWaPhone)) {\n  customerWaPhone = '+20' + customerWaPhone;\n} else if (customerWaPhone && !customerWaPhone.startsWith('+')) {\n  customerWaPhone = '+' + customerWaPhone;\n}\n\nreturn [{\n  json: {\n    ...matched,\n    action: wa.action,\n    customer_wa_phone: customerWaPhone || wa.remoteJid\n  }\n}];"
+      },
+      "id": "7f388b2e-02ac-4609-b097-d9129e8dc317",
+      "name": "Match Customer Order",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "1958885775",
+          "mode": "list",
+          "cachedResultName": "Inventory"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "item_name",
+              "lookupValue": "={{ $('Match Customer Order').item.json.Product_Name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2e1707b1-e966-40ac-8917-0af3c982e219",
+      "name": "Find Item in Inventory (Restore)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        32,
+        256
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const order = $('Match Customer Order').item.json;\nconst items = $input.all().map(i => i.json);\nconst targetSize = String(order.Size || '').trim();\nconst inv = items.find(i => String(i.size || '').trim() === targetSize) || items[0];\n\nif (!inv) {\n  throw new Error(`Inventory item not found for restore: ${order.Product_Name} (Size ${targetSize})`);\n}\n\nconst currentQty = Number(inv.quantity || 0);\nconst cancelQty = Number(order.Quantity || 1);\nconst restoredQty = currentQty + cancelQty;\nconst reorderPoint = Number(inv.reorder_point || 5);\n\nreturn [{\n  json: {\n    variant_sku: inv.variant_sku,\n    restored_quantity: restoredQty,\n    needs_restock: restoredQty <= reorderPoint ? 'TRUE' : 'FALSE',\n    order_id: order.Order_ID,\n    cancelled_qty: cancelQty\n  }\n}];"
+      },
+      "id": "a138e901-5568-4a55-86fb-a277cc731aa4",
+      "name": "Calculate Restored Stock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "1958885775",
+          "mode": "list",
+          "cachedResultName": "Inventory"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "variant_sku": "={{ $json.variant_sku }}",
+            "quantity": "={{ $json.restored_quantity }}",
+            "needs_restock": "={{ $json.needs_restock }}"
+          },
+          "matchingColumns": [
+            "variant_sku"
+          ],
+          "schema": [
+            {
+              "id": "variant_sku",
+              "displayName": "variant_sku",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "needs_restock",
+              "displayName": "needs_restock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "550fd210-2ff0-47f4-86e3-fd9e14d6159f",
+      "name": "Restore Stock In Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        608,
+        256
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "1304860675",
+        "text": "=⚠️ تم إلغاء الطلب رقم {{ $('Match Customer Order').item.json.Order_ID }} من العميل.\n\n🔄 تم إرجاع {{ $('Calculate Restored Stock').item.json.cancelled_qty }} قطعة إلى المخزون (الرصيد الحالي: {{ $('Calculate Restored Stock').item.json.restored_quantity }}).",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d198447e-bef8-4450-b545-a9367c838911",
+      "name": "Notify Owner Cancelled",
+      "webhookId": "0dc4e9ae-ac3f-4e8f-bc9e-8e43fed9e526",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        256
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "Be1BmIOAUEJwTi0r",
+          "name": "habits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://18.212.161.38.sslip.io/webhook/virtual-courier-bosta",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ order_id: $json.order_id, tracking_number: $json.tracking_number, customer_name: $json.customer_name, phone: $json.phone, address: $json.address, product_name: $json.product_name, size: $json.size, quantity: $json.ordered_qty, total_amount: $json.total_amount }) }}",
+        "options": {}
+      },
+      "id": "61f2661d-e45b-4858-b8b4-dd4039ec4a46",
+      "name": "Z3: Call Virtual Courier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "packing-approved-check",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "66198af2-1463-4b40-a84a-71fd44fe70e5",
+      "name": "Packing Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        176
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "9fabbf7e-a760-4de3-83a8-ee6beea0a250",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "1304860675",
+        "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "4649fff0-9978-4c24-901d-58771a4e2904",
+      "name": "Alert Team On Error",
+      "webhookId": "9e488012-5178-4ac7-9254-971909676429",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2416,
+        288
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "QhrSaYhPbiOluFd5",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Order In Sheet": {
+      "main": [
+        [
+          {
+            "node": "Is New Order?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New Order?": {
+      "main": [
+        [
+          {
+            "node": "Set Status Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Status Pending": {
+      "main": [
+        [
+          {
+            "node": "Send text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Update Status Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Status Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status Confirmed": {
+      "main": [
+        [
+          {
+            "node": "Notify Customer Confirmed",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Packing Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Packing Team": {
+      "main": [
+        [
+          {
+            "node": "Packing Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status Cancelled": {
+      "main": [
+        [
+          {
+            "node": "Find Item in Inventory (Restore)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Z3: Get Order Details": {
+      "main": [
+        [
+          {
+            "node": "Z3: Validate & Generate Bosta Waybill",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Z3: Validate & Generate Bosta Waybill": {
+      "main": [
+        [
+          {
+            "node": "Z3: Call Virtual Courier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Z3: Append to Shipments Tab": {
+      "main": [
+        [
+          {
+            "node": "Z3: Find Item in Inventory (Deduct)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Z3: Find Item in Inventory (Deduct)": {
+      "main": [
+        [
+          {
+            "node": "Z3: Calculate Physical Stock Deduction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Z3: Calculate Physical Stock Deduction": {
+      "main": [
+        [
+          {
+            "node": "Z3: Update Inventory Physical Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Z3: Update Inventory Physical Stock": {
+      "main": [
+        [
+          {
+            "node": "Z3: Update Order to Shipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Z3: Update Order to Shipped": {
+      "main": [
+        [
+          {
+            "node": "Z3: Send Waybill to Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evolution API Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse WhatsApp Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse WhatsApp Reply": {
+      "main": [
+        [
+          {
+            "node": "Is Valid Reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Valid Reply?": {
+      "main": [
+        [
+          {
+            "node": "Get Pending Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pending Orders": {
+      "main": [
+        [
+          {
+            "node": "Match Customer Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Customer Order": {
+      "main": [
+        [
+          {
+            "node": "Customer Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Item in Inventory (Restore)": {
+      "main": [
+        [
+          {
+            "node": "Calculate Restored Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Restored Stock": {
+      "main": [
+        [
+          {
+            "node": "Restore Stock In Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Stock In Sheet": {
+      "main": [
+        [
+          {
+            "node": "Notify Customer Cancelled",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Owner Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Z3: Call Virtual Courier": {
+      "main": [
+        [
+          {
+            "node": "Z3: Append to Shipments Tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Packing Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Z3: Get Order Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Alert Team On Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [],
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": {
+    "node:New Order In Sheet": {},
+    "node:Evolution API Trigger": {
+      "webhookId": "AUTO",
+      "webhookUrl": "https://18.212.161.38.sslip.io/webhook/6617cf64-fbe1-46bc-8ec9-e839583baeba/webhook"
+    }
+  },
+  "pinData": {},
+  "meta": null,
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "qmbuj7w2PzzqXRUx",
+      "projectId": "4mW1pLwJhgDqWVym",
+      "project": {
+        "id": "4mW1pLwJhgDqWVym",
+        "name": "Ahmed Hamed <ah5735776@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
+        "createdAt": "2026-08-30T22:38:50.026Z",
+        "updatedAt": "2026-08-30T22:42:01.294Z"
+      },
+      "createdAt": "2026-11-30T18:05:41.188Z",
+      "updatedAt": "2026-11-30T18:05:41.188Z"
+    }
+  ],
+  "activeVersion": {
+    "versionId": "4047e360-1deb-4995-af64-9935c7f0261c",
+    "workflowId": "qmbuj7w2PzzqXRUx",
+    "nodes": [
+      {
+        "parameters": {
+          "pollTimes": {
+            "item": [
+              {
+                "mode": "everyMinute"
+              }
+            ]
+          },
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": 623875150,
+            "mode": "list",
+            "cachedResultName": "Order",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit#gid=623875150"
+          },
+          "event": "rowAdded",
+          "options": {}
+        },
+        "id": "1fa406d8-0200-406a-95c8-c662fcb8c35f",
+        "name": "New Order In Sheet",
+        "type": "n8n-nodes-base.googleSheetsTrigger",
+        "typeVersion": 1,
+        "position": [
+          -528,
+          -144
+        ],
+        "credentials": {
+          "googleSheetsTriggerOAuth2Api": {
+            "id": "cxXf7sh23AjUdjzW",
+            "name": "Google Sheets Trigger account 2"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.Order_Status }}",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                },
+                "rightValue": "New",
+                "id": "ef092c50-1993-4fd0-aaff-078fae0deeb6"
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "b28d5ef5-ceb6-4fdc-98b2-a0ca8eea8f73",
+        "name": "Is New Order?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -304,
+          -144
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "mode": "list",
+            "value": "623875150",
+            "cachedResultName": "Order"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Order_ID": "={{ $json.Order_ID }}",
+              "Order_Status": "Pending Confirmation"
+            },
+            "matchingColumns": [
+              "Order_ID"
+            ],
+            "schema": [
+              {
+                "id": "Order_ID",
+                "displayName": "Order_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Order_Date",
+                "displayName": "Order_Date",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Customer_Name",
+                "displayName": "Customer_Name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Phone",
+                "displayName": "Phone",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Address",
+                "displayName": "Address",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Product_ID",
+                "displayName": "Product_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Product_Name",
+                "displayName": "Product_Name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Size",
+                "displayName": "Size",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Color",
+                "displayName": "Color",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Quantity",
+                "displayName": "Quantity",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Unit_Price",
+                "displayName": "Unit_Price",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Subtotal",
+                "displayName": "Subtotal",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Total_Amount",
+                "displayName": "Total_Amount",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Notes",
+                "displayName": "Notes",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Order_Status",
+                "displayName": "Order_Status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "535b58f7-5e7b-469d-9e6b-c6d2f97f74ec",
+        "name": "Set Status Pending",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          -64,
+          -160
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "cc-action-confirm",
+                "leftValue": "={{ $json.action }}",
+                "rightValue": "confirm",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "7da4e128-a3f2-468e-af53-17c165b0ebb5",
+        "name": "Customer Confirmed?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          560,
+          16
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "mode": "list",
+            "value": "623875150",
+            "cachedResultName": "Order"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Order_ID": "={{ $json.Order_ID }}",
+              "Order_Status": "Confirmed"
+            },
+            "matchingColumns": [
+              "Order_ID"
+            ],
+            "schema": [
+              {
+                "id": "Order_ID",
+                "displayName": "Order_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Order_Date",
+                "displayName": "Order_Date",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Customer_Name",
+                "displayName": "Customer_Name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Phone",
+                "displayName": "Phone",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Address",
+                "displayName": "Address",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Product_ID",
+                "displayName": "Product_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Product_Name",
+                "displayName": "Product_Name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Size",
+                "displayName": "Size",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Color",
+                "displayName": "Color",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Quantity",
+                "displayName": "Quantity",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Unit_Price",
+                "displayName": "Unit_Price",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Subtotal",
+                "displayName": "Subtotal",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Total_Amount",
+                "displayName": "Total_Amount",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Notes",
+                "displayName": "Notes",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Order_Status",
+                "displayName": "Order_Status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "34cafca2-e073-4cd7-88a5-fe98ab9f79aa",
+        "name": "Update Status Confirmed",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          784,
+          -176
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "AUTO",
+          "remoteJid": "={{ $('Match Customer Order').item.json.customer_wa_phone }}",
+          "messageText": "=✅ تم تأكيد طلبك رقم {{ $('Match Customer Order').item.json.Order_ID }} بنجاح!\n\nجاري تجهيز الأوردر حالياً، وستصلك رسالة قريباً برقم التتبع. شكراً لطلبك معنا 🙏",
+          "options_message": {}
+        },
+        "id": "56eedf34-b3a8-4b3f-a11b-133f769e256f",
+        "name": "Notify Customer Confirmed",
+        "webhookId": "4927e8de-b37b-4cd3-b769-be4f9fc7b4a3",
+        "type": "n8n-nodes-evolution-api-english.evolutionApi",
+        "typeVersion": 1,
+        "position": [
+          1088,
+          -176
+        ],
+        "credentials": {
+          "evolutionApi": {
+            "id": "NhDRBWzYdvdCt5BD",
+            "name": "Evolution account"
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "operation": "sendAndWait",
+          "chatId": "1304860675",
+          "message": "=📦 طلب مؤكد من العميل — يرجى التغليف ثم تأكيد إصدار الشحن:\n\n🧾 رقم الطلب: {{ $('Match Customer Order').item.json.Order_ID }}\n👤 العميل: {{ $('Match Customer Order').item.json.Customer_Name }}\n👟 المنتج: {{ $('Match Customer Order').item.json.Product_Name }} (مقاس {{ $('Match Customer Order').item.json.Size }})\n🔢 الكمية: {{ $('Match Customer Order').item.json.Quantity }}\n📍 العنوان: {{ $('Match Customer Order').item.json.Address }}",
+          "approvalOptions": {
+            "values": {
+              "approvalType": "double",
+              "approveLabel": "✅ تم التغليف - إصدار الشحن",
+              "disapproveLabel": "❌ تعليق التغليف"
+            }
+          },
+          "options": {
+            "appendAttribution": false
+          }
+        },
+        "id": "23bc383f-39ef-4c57-8b2e-01449ab86a89",
+        "name": "Notify Packing Team",
+        "webhookId": "ab2a2e2b-4555-4201-9175-e2b0ac1f94b2",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          1040,
+          48
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "fcR4c4XCul1rsWrS",
+            "name": "Crypto anal"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "mode": "list",
+            "value": "623875150",
+            "cachedResultName": "Order"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Order_ID": "={{ $json.Order_ID }}",
+              "Order_Status": "Cancelled"
+            },
+            "matchingColumns": [
+              "Order_ID"
+            ],
+            "schema": [
+              {
+                "id": "Order_ID",
+                "displayName": "Order_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Order_Date",
+                "displayName": "Order_Date",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Customer_Name",
+                "displayName": "Customer_Name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Phone",
+                "displayName": "Phone",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Address",
+                "displayName": "Address",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Product_ID",
+                "displayName": "Product_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Product_Name",
+                "displayName": "Product_Name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Size",
+                "displayName": "Size",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Color",
+                "displayName": "Color",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Quantity",
+                "displayName": "Quantity",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Unit_Price",
+                "displayName": "Unit_Price",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Subtotal",
+                "displayName": "Subtotal",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Total_Amount",
+                "displayName": "Total_Amount",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Notes",
+                "displayName": "Notes",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Order_Status",
+                "displayName": "Order_Status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "1d44a10d-bb47-498d-b0ce-d264255919d9",
+        "name": "Update Status Cancelled",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          -304,
+          256
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "AUTO",
+          "remoteJid": "={{ $('Match Customer Order').item.json.customer_wa_phone }}",
+          "messageText": "=❌ تم إلغاء طلبك رقم {{ $('Match Customer Order').item.json.Order_ID }} بناءً على طلبك.\n\nتم إرجاع الكمية للمخزون. يسعدنا خدمتك في أي وقت آخر 🙏",
+          "options_message": {}
+        },
+        "id": "b34940b0-f8d5-446b-86a9-9efdeef8dcbe",
+        "name": "Notify Customer Cancelled",
+        "webhookId": "2c3e3eaf-34b0-4b4a-a773-a7b7e99fa720",
+        "type": "n8n-nodes-evolution-api-english.evolutionApi",
+        "typeVersion": 1,
+        "position": [
+          816,
+          80
+        ],
+        "credentials": {
+          "evolutionApi": {
+            "id": "NhDRBWzYdvdCt5BD",
+            "name": "Evolution account"
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "content": "confirmation flow",
+          "height": 656,
+          "width": 1856,
+          "color": 6
+        },
+        "id": "a36dc4ab-bf4f-4afe-8d0b-e444eedbcd6f",
+        "name": "Sticky Note1",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -576,
+          -208
+        ]
+      },
+      {
+        "parameters": {
+          "content": "make order",
+          "height": 656,
+          "width": 2000,
+          "color": 3
+        },
+        "id": "8b8b943c-c415-42d4-a7da-c333ba5fa248",
+        "name": "Sticky Note5",
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          1312,
+          -208
+        ]
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "623875150",
+            "mode": "list",
+            "cachedResultName": "Order"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "Order_ID",
+                "lookupValue": "={{ $('Match Customer Order').item.json?.Order_ID || $json.body?.order_id || $json.order_id || '#1010' }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "7c613b57-7846-4916-b89c-ce437e37b40e",
+        "name": "Z3: Get Order Details",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          1392,
+          48
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "return $input.all().map((item) => {\n  const order = item.json;\n  const cleanOrderId = String(order.Order_ID || \"\").replace(\"#\", \"\");\n\n  let phone = String(order.Phone || \"\").replace(/[^0-9]/g, \"\");\n  if (/^1[0125][0-9]{8}$/.test(phone)) phone = \"0\" + phone;\n  else if (phone.startsWith(\"201\") && phone.length === 12) phone = phone.slice(1);\n\n  const isValidPhone = /^01[0125][0-9]{8}$/.test(phone);\n  const isValidAddress = String(order.Address || \"\").trim().length >= 8;\n\n  if (!isValidPhone || !isValidAddress) {\n    throw new Error(`Shipping validation failed for ${order.Order_ID}: Invalid Phone or Short Address.`);\n  }\n\n  const trackingNumber = `BST-2026-${cleanOrderId}`;\n  const waybillUrl = `https://bosta.co/tracking-simulator?b=${trackingNumber}`;\n\n  return {\n    json: {\n      order_id: order.Order_ID,\n      tracking_number: trackingNumber,\n      carrier: \"bosta\",\n      customer_name: order.Customer_Name,\n      email: order.Email || \"customer@example.com\",\n      phone: phone,\n      address: order.Address || \"\",\n      product_name: order.Product_Name || \"\",\n      size: order.Size || \"\",\n      total_amount: order.Total_Amount || \"\",\n      zone: order.Zone || \"Cairo\",\n      status: \"created\",\n      carrier_status: \"10\",\n      waybill_url: waybillUrl,\n      last_updated: new Date().toISOString(),\n      survey_sent: \"NO\",\n      ordered_qty: Number(order.Quantity || 1),\n      variant_sku: `${order.sku || 'SNK-001'}-${order.Size || '42'}`\n    }\n  };\n});"
+        },
+        "id": "3df86d7d-98ad-4a3e-8f8f-42d16fd84333",
+        "name": "Z3: Validate & Generate Bosta Waybill",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1584,
+          48
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "append",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Shipments",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "order_id": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.order_id }}",
+              "tracking_number": "={{ $('Z3: Call Virtual Courier').item.json.tracking_number }}",
+              "carrier": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.carrier }}",
+              "customer_name": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.customer_name }}",
+              "email": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.email }}",
+              "phone": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.phone }}",
+              "zone": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.zone }}",
+              "status": "={{ $('Z3: Call Virtual Courier').item.json.status }}",
+              "carrier_status": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.carrier_status }}",
+              "waybill_url": "={{ $('Z3: Call Virtual Courier').item.json.waybill_url }}",
+              "last_updated": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.last_updated }}",
+              "survey_sent": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.survey_sent }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "order_id",
+                "displayName": "order_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "tracking_number",
+                "displayName": "tracking_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "carrier",
+                "displayName": "carrier",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "customer_name",
+                "displayName": "customer_name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "email",
+                "displayName": "email",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "phone",
+                "displayName": "phone",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "zone",
+                "displayName": "zone",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "status",
+                "displayName": "status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "carrier_status",
+                "displayName": "carrier_status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "waybill_url",
+                "displayName": "waybill_url",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "last_updated",
+                "displayName": "last_updated",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "survey_sent",
+                "displayName": "survey_sent",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "0a651ac4-247f-47d7-83c7-3df41509860c",
+        "name": "Z3: Append to Shipments Tab",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          2016,
+          48
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "1958885775",
+            "mode": "list",
+            "cachedResultName": "Inventory"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "item_name",
+                "lookupValue": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.product_name }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "51cfc12c-406b-409b-a489-52945973c1e6",
+        "name": "Z3: Find Item in Inventory (Deduct)",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "alwaysOutputData": true,
+        "position": [
+          2240,
+          48
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const items = $input.all().map(i => i.json).filter(i => i.variant_sku);\nconst shipment = $('Z3: Validate & Generate Bosta Waybill').item.json;\nconst targetSize = String(shipment.size || '').trim();\nconst inv = items.find(i => String(i.size || '').trim() === targetSize) || items[0];\n\nif (!inv) {\n  return [{\n    json: {\n      variant_sku: shipment.variant_sku,\n      new_quantity: 0,\n      needs_restock: 'TRUE',\n      tracking_number: shipment.tracking_number,\n      waybill_url: shipment.waybill_url\n    }\n  }];\n}\n\nconst currentQuantity = Number(inv.quantity || 0);\nconst reorderPoint = Number(inv.reorder_point || 5);\n\nreturn [{\n  json: {\n    variant_sku: inv.variant_sku,\n    new_quantity: currentQuantity,\n    needs_restock: currentQuantity <= reorderPoint ? 'TRUE' : 'FALSE',\n    tracking_number: shipment.tracking_number,\n    waybill_url: shipment.waybill_url\n  }\n}];"
+        },
+        "id": "9a35aa46-2e80-4e59-b7a1-0d47f6c233be",
+        "name": "Z3: Calculate Physical Stock Deduction",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2480,
+          48
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "1958885775",
+            "mode": "list",
+            "cachedResultName": "Inventory"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "variant_sku": "={{ $json.variant_sku }}",
+              "quantity": "={{ $json.new_quantity }}",
+              "needs_restock": "={{ $json.needs_restock }}"
+            },
+            "matchingColumns": [
+              "variant_sku"
+            ],
+            "schema": [
+              {
+                "id": "variant_sku",
+                "displayName": "variant_sku",
+                "required": false,
+                "defaultMatch": true,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "quantity",
+                "displayName": "quantity",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "needs_restock",
+                "displayName": "needs_restock",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "43f9c511-00d7-4855-a59f-46de2c5cc53d",
+        "name": "Z3: Update Inventory Physical Stock",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          2720,
+          48
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "623875150",
+            "mode": "list",
+            "cachedResultName": "Order"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Order_ID": "={{ $('Z3: Validate & Generate Bosta Waybill').item.json.order_id }}",
+              "Order_Status": "Shipped",
+              "Notes": "={{ 'Tracking: ' + $('Z3: Call Virtual Courier').item.json.tracking_number + ' | ' + $('Z3: Call Virtual Courier').item.json.waybill_url }}"
+            },
+            "matchingColumns": [
+              "Order_ID"
+            ],
+            "schema": [
+              {
+                "id": "Order_ID",
+                "displayName": "Order_ID",
+                "required": false,
+                "defaultMatch": true,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Order_Status",
+                "displayName": "Order_Status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "Notes",
+                "displayName": "Notes",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "85a18cda-66c9-4994-8352-ff848630daaa",
+        "name": "Z3: Update Order to Shipped",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          2896,
+          48
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://18.212.161.38.sslip.io/webhook/simulate-tracking",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ order_id: $('Z3: Validate & Generate Bosta Waybill').item.json.order_id, tracking_number: $('Z3: Call Virtual Courier').item.json.tracking_number }) }}",
+          "options": {}
+        },
+        "id": "ddcc7bbb-2d18-4465-80e8-abb546a08e79",
+        "name": "Z3: Send Waybill to Customer",
+        "webhookId": "1288bb4b-68b3-4f1b-abd7-d7be641a6c09",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          3088,
+          48
+        ],
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "resource": "messages-api",
+          "instanceName": "AUTO",
+          "remoteJid": "={{ (() => { const d = String($('New Order In Sheet').item.json.Phone || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+          "messageText": "=أهلاً يا {{ $(\"New Order In Sheet\").item.json.Customer_Name }} 👋\n\nاستلمنا طلبك بنجاح، يرجى مراجعة التفاصيل وتأكيد الأوردر:\n\n🧾 رقم الطلب: {{ $(\"New Order In Sheet\").item.json.Order_ID }}\n👟 المنتج: {{ $(\"New Order In Sheet\").item.json.Product_Name }}\n📏 المقاس: {{ $(\"New Order In Sheet\").item.json.Size }}\n🔢 الكمية: {{ $(\"New Order In Sheet\").item.json.Quantity }}\n💰 الإجمالي: {{ $(\"New Order In Sheet\").item.json.Total_Amount }} ج.م\n📍 العنوان: {{ $(\"New Order In Sheet\").item.json.Address }}\n📞 التليفون: {{ $(\"New Order In Sheet\").item.json.Phone }}\n\nهل البيانات مظبوطة ونأكد الطلب؟\nللتاكيد اضغط : 101\nلإلغاء الطلب : 202 \n\n*. \"من فضلك لاتكتب اي شئ اخر غير الرد المرفق \"101\" او \"202*\n\n\n\n",
+          "options_message": {}
+        },
+        "id": "ae7dd054-6914-4692-bf0c-dd610f85b06f",
+        "name": "Send text",
+        "type": "n8n-nodes-evolution-api-english.evolutionApi",
+        "typeVersion": 1,
+        "position": [
+          144,
+          -160
+        ],
+        "credentials": {
+          "evolutionApi": {
+            "id": "NhDRBWzYdvdCt5BD",
+            "name": "Evolution account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "instanceName": "AUTO",
+          "options": {}
+        },
+        "id": "c8444029-d332-4663-a991-c1c4d77761af",
+        "name": "Evolution API Trigger",
+        "webhookId": "6617cf64-fbe1-46bc-8ec9-e839583baeba",
+        "type": "n8n-nodes-evolution-api-english.evolutionApiTrigger",
+        "typeVersion": 1,
+        "position": [
+          -528,
+          32
+        ],
+        "credentials": {
+          "evolutionApi": {
+            "id": "NhDRBWzYdvdCt5BD",
+            "name": "Evolution account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const payload = $input.item.json;\nconst event = String(payload.event || payload.eventNormalized || '').toLowerCase();\nconst data = payload.data || {};\nconst key = data.key || {};\n\n// Ignore messages sent by the bot itself or non-message events\nif (key.fromMe === true || (event && !event.includes('messages'))) {\n  return [{ json: { action: 'ignore', reason: 'fromMe or non-message event' } }];\n}\n\nconst msgObj = data.message || {};\nconst text = String(\n  msgObj.conversation ||\n  msgObj.extendedTextMessage?.text ||\n  msgObj.imageMessage?.caption ||\n  ''\n).trim();\n\nlet action = 'ignore';\nif (text.includes('101')) action = 'confirm';\nelse if (text.includes('202')) action = 'cancel';\n\nconst remoteJid = String(key.remoteJid || '');\nconst isLid = remoteJid.endsWith('@lid');\nconst rawPhone = isLid ? '' : remoteJid.split('@')[0].replace(/[^0-9]/g, '');\n\nreturn [{\n  json: {\n    action,\n    text,\n    remoteJid,\n    isLid,\n    rawPhone,\n    pushName: data.pushName || '',\n    sender: payload.sender || ''\n  }\n}];"
+        },
+        "id": "8fe002d6-a71d-44fb-9442-619e1abf70ee",
+        "name": "Parse WhatsApp Reply",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -336,
+          32
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "valid-wa-action",
+                "leftValue": "={{ $json.action }}",
+                "rightValue": "ignore",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEquals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "daab3d60-3d92-48c2-9b2f-693081c33883",
+        "name": "Is Valid Reply?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -128,
+          32
+        ]
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "623875150",
+            "mode": "list",
+            "cachedResultName": "Order"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "Order_Status",
+                "lookupValue": "Pending Confirmation"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "31586756-0afe-4dbb-9718-ad77066a3b99",
+        "name": "Get Pending Orders",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          144,
+          16
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const wa = $('Parse WhatsApp Reply').item.json;\nconst orders = $input.all().map(i => i.json).filter(o => o.Order_ID);\n\nif (!orders.length) {\n  throw new Error('No Pending Confirmation orders found in Sheet.');\n}\n\nconst norm = (p) => String(p || '').replace(/[^0-9]/g, '').slice(-10);\nlet matched = null;\n\nif (wa.rawPhone) {\n  const target = norm(wa.rawPhone);\n  matched = orders.find(o => norm(o.Phone) === target);\n}\n\n// Fallback for WhatsApp @lid privacy JIDs: pick most recent pending order\nif (!matched) {\n  matched = orders[orders.length - 1];\n}\n\nconst rawOrderPhone = String(matched.Phone || '').replace(/[^0-9]/g, '');\nlet customerWaPhone = rawOrderPhone;\nif (customerWaPhone.startsWith('01') && customerWaPhone.length === 11) {\n  customerWaPhone = '+2' + customerWaPhone;\n} else if (/^1[0125][0-9]{8}$/.test(customerWaPhone)) {\n  customerWaPhone = '+20' + customerWaPhone;\n} else if (customerWaPhone && !customerWaPhone.startsWith('+')) {\n  customerWaPhone = '+' + customerWaPhone;\n}\n\nreturn [{\n  json: {\n    ...matched,\n    action: wa.action,\n    customer_wa_phone: customerWaPhone || wa.remoteJid\n  }\n}];"
+        },
+        "id": "7f388b2e-02ac-4609-b097-d9129e8dc317",
+        "name": "Match Customer Order",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          352,
+          16
+        ]
+      },
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "1958885775",
+            "mode": "list",
+            "cachedResultName": "Inventory"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "item_name",
+                "lookupValue": "={{ $('Match Customer Order').item.json.Product_Name }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "2e1707b1-e966-40ac-8917-0af3c982e219",
+        "name": "Find Item in Inventory (Restore)",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          32,
+          256
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const order = $('Match Customer Order').item.json;\nconst items = $input.all().map(i => i.json);\nconst targetSize = String(order.Size || '').trim();\nconst inv = items.find(i => String(i.size || '').trim() === targetSize) || items[0];\n\nif (!inv) {\n  throw new Error(`Inventory item not found for restore: ${order.Product_Name} (Size ${targetSize})`);\n}\n\nconst currentQty = Number(inv.quantity || 0);\nconst cancelQty = Number(order.Quantity || 1);\nconst restoredQty = currentQty + cancelQty;\nconst reorderPoint = Number(inv.reorder_point || 5);\n\nreturn [{\n  json: {\n    variant_sku: inv.variant_sku,\n    restored_quantity: restoredQty,\n    needs_restock: restoredQty <= reorderPoint ? 'TRUE' : 'FALSE',\n    order_id: order.Order_ID,\n    cancelled_qty: cancelQty\n  }\n}];"
+        },
+        "id": "a138e901-5568-4a55-86fb-a277cc731aa4",
+        "name": "Calculate Restored Stock",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          320,
+          256
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+            "mode": "list",
+            "cachedResultName": "Shoe Store Database - reviewed"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "1958885775",
+            "mode": "list",
+            "cachedResultName": "Inventory"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "variant_sku": "={{ $json.variant_sku }}",
+              "quantity": "={{ $json.restored_quantity }}",
+              "needs_restock": "={{ $json.needs_restock }}"
+            },
+            "matchingColumns": [
+              "variant_sku"
+            ],
+            "schema": [
+              {
+                "id": "variant_sku",
+                "displayName": "variant_sku",
+                "required": false,
+                "defaultMatch": true,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "quantity",
+                "displayName": "quantity",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "needs_restock",
+                "displayName": "needs_restock",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "550fd210-2ff0-47f4-86e3-fd9e14d6159f",
+        "name": "Restore Stock In Sheet",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          608,
+          256
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "dawjxk1WcDheKNDY",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "chatId": "1304860675",
+          "text": "=⚠️ تم إلغاء الطلب رقم {{ $('Match Customer Order').item.json.Order_ID }} من العميل.\n\n🔄 تم إرجاع {{ $('Calculate Restored Stock').item.json.cancelled_qty }} قطعة إلى المخزون (الرصيد الحالي: {{ $('Calculate Restored Stock').item.json.restored_quantity }}).",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        },
+        "id": "d198447e-bef8-4450-b545-a9367c838911",
+        "name": "Notify Owner Cancelled",
+        "webhookId": "0dc4e9ae-ac3f-4e8f-bc9e-8e43fed9e526",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          880,
+          256
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "Be1BmIOAUEJwTi0r",
+            "name": "habits"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://18.212.161.38.sslip.io/webhook/virtual-courier-bosta",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ order_id: $json.order_id, tracking_number: $json.tracking_number, customer_name: $json.customer_name, phone: $json.phone, address: $json.address, product_name: $json.product_name, size: $json.size, quantity: $json.ordered_qty, total_amount: $json.total_amount }) }}",
+          "options": {}
+        },
+        "id": "61f2661d-e45b-4858-b8b4-dd4039ec4a46",
+        "name": "Z3: Call Virtual Courier",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1792,
+          48
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "packing-approved-check",
+                "leftValue": "={{ $json.data.approved }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "66198af2-1463-4b40-a84a-71fd44fe70e5",
+        "name": "Packing Confirmed?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1200,
+          176
+        ]
+      },
+      {
+        "parameters": {},
+        "id": "9fabbf7e-a760-4de3-83a8-ee6beea0a250",
+        "name": "On Workflow Error",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeVersion": 1,
+        "position": [
+          2048,
+          288
+        ]
+      },
+      {
+        "parameters": {
+          "chatId": "1304860675",
+          "text": "=Low-stock workflow failed at node {{ $json.execution.lastNodeExecuted }}: {{ $json.execution.error.message }}",
+          "additionalFields": {
+            "appendAttribution": false,
+            "parse_mode": "Markdown"
+          }
+        },
+        "id": "4649fff0-9978-4c24-901d-58771a4e2904",
+        "name": "Alert Team On Error",
+        "webhookId": "9e488012-5178-4ac7-9254-971909676429",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          2416,
+          288
+        ],
+        "credentials": {
+          "telegramApi": {
+            "id": "QhrSaYhPbiOluFd5",
+            "name": "Telegram account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "New Order In Sheet": {
+        "main": [
+          [
+            {
+              "node": "Is New Order?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Is New Order?": {
+        "main": [
+          [
+            {
+              "node": "Set Status Pending",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Status Pending": {
+        "main": [
+          [
+            {
+              "node": "Send text",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Customer Confirmed?": {
+        "main": [
+          [
+            {
+              "node": "Update Status Confirmed",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Update Status Cancelled",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Update Status Confirmed": {
+        "main": [
+          [
+            {
+              "node": "Notify Customer Confirmed",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Notify Packing Team",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Notify Packing Team": {
+        "main": [
+          [
+            {
+              "node": "Packing Confirmed?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Update Status Cancelled": {
+        "main": [
+          [
+            {
+              "node": "Find Item in Inventory (Restore)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Z3: Get Order Details": {
+        "main": [
+          [
+            {
+              "node": "Z3: Validate & Generate Bosta Waybill",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Z3: Validate & Generate Bosta Waybill": {
+        "main": [
+          [
+            {
+              "node": "Z3: Call Virtual Courier",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Z3: Append to Shipments Tab": {
+        "main": [
+          [
+            {
+              "node": "Z3: Find Item in Inventory (Deduct)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Z3: Find Item in Inventory (Deduct)": {
+        "main": [
+          [
+            {
+              "node": "Z3: Calculate Physical Stock Deduction",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Z3: Calculate Physical Stock Deduction": {
+        "main": [
+          [
+            {
+              "node": "Z3: Update Inventory Physical Stock",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Z3: Update Inventory Physical Stock": {
+        "main": [
+          [
+            {
+              "node": "Z3: Update Order to Shipped",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Z3: Update Order to Shipped": {
+        "main": [
+          [
+            {
+              "node": "Z3: Send Waybill to Customer",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Evolution API Trigger": {
+        "main": [
+          [
+            {
+              "node": "Parse WhatsApp Reply",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse WhatsApp Reply": {
+        "main": [
+          [
+            {
+              "node": "Is Valid Reply?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Is Valid Reply?": {
+        "main": [
+          [
+            {
+              "node": "Get Pending Orders",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Pending Orders": {
+        "main": [
+          [
+            {
+              "node": "Match Customer Order",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Match Customer Order": {
+        "main": [
+          [
+            {
+              "node": "Customer Confirmed?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Find Item in Inventory (Restore)": {
+        "main": [
+          [
+            {
+              "node": "Calculate Restored Stock",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Calculate Restored Stock": {
+        "main": [
+          [
+            {
+              "node": "Restore Stock In Sheet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Restore Stock In Sheet": {
+        "main": [
+          [
+            {
+              "node": "Notify Customer Cancelled",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Notify Owner Cancelled",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Z3: Call Virtual Courier": {
+        "main": [
+          [
+            {
+              "node": "Z3: Append to Shipments Tab",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Packing Confirmed?": {
+        "main": [
+          [
+            {
+              "node": "Z3: Get Order Details",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "On Workflow Error": {
+        "main": [
+          [
+            {
+              "node": "Alert Team On Error",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [],
+    "authors": "Ahmed Hamed",
+    "name": "Version 4047e360",
+    "description": "",
+    "autosaved": true,
+    "createdAt": "2026-11-30T18:10:38.907Z",
+    "updatedAt": "2026-11-30T18:25:28.000Z",
+    "workflowPublishHistory": [
+      {
+        "id": 1229,
+        "workflowId": "qmbuj7w2PzzqXRUx",
+        "versionId": "4047e360-1deb-4995-af64-9935c7f0261c",
+        "event": "activated",
+        "userId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
+        "createdAt": "2026-11-30T18:25:28.092Z"
+      }
+    ]
+  },
+  "parentFolder": {
+    "id": "ahju6qKGMENTssDl",
+    "name": "Project collection",
+    "parentFolderId": null,
+    "createdAt": "2026-11-30T17:55:59.732Z",
+    "updatedAt": "2026-11-30T17:55:59.732Z"
+  }
+}
