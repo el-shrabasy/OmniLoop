@@ -73,6 +73,8 @@ Every workflow in **Project collection** (`ahju6qKGMENTssDl`) has its own dedica
 
 Located in [`chat-agents/or-engine/`](./chat-agents/or-engine/), this containerized **FastAPI + PuLP (CBC Solver)** microservice powers supply-chain decision-making for the OR AI Agent:
 
+- **Business Owner OR Decision Chat URL:** https://18.212.161.38.sslip.io/webhook/58eed750-4b85-4102-b8bd-3166003bf594/chat
+
 | Endpoint | Method | Solver Module | Purpose |
 | :--- | :---: | :--- | :--- |
 | `/health` | `GET` | [`main.py`](./chat-agents/or-engine/app/main.py) | Service & solver health check |
