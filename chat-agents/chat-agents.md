@@ -91,3 +91,15 @@ flowchart LR
 ## Sticky Notes
 - **Sticky Note3:** `CUSTOMAR CHAT  BOT`
 - **Sticky Note4:** `Taking disssuciun`
+
+---
+
+## OR Optimization Engine (Python Microservice)
+
+The `Call OR Engine (Docker)` node posts to the `or-engine` Docker container (`127.0.0.1:8000` on the server, built from `/home/ubuntu/or-ai/or-engine`), which is included in [`./or-engine/`](./or-engine/):
+
+- [`or-engine/app/main.py`](./or-engine/app/main.py) — FastAPI service exposing `GET /health`, `POST /optimize/transportation`, and `POST /optimize/lp`
+- [`or-engine/app/schemas.py`](./or-engine/app/schemas.py) — Pydantic request/response models
+- [`or-engine/app/solvers/transportation.py`](./or-engine/app/solvers/transportation.py) — Supply-chain transportation optimizer using PuLP (CBC Solver)
+- [`or-engine/app/solvers/generic_lp.py`](./or-engine/app/solvers/generic_lp.py) — Generic Linear / Integer / MIP solver using PuLP (CBC Solver)
+- [`or-engine/requirements.txt`](./or-engine/requirements.txt) & [`or-engine/Dockerfile`](./or-engine/Dockerfile) — Container build & Python dependencies
