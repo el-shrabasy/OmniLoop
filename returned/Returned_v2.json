@@ -1,0 +1,1079 @@
+{
+  "name": "Returned",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Validates the CUSTOMER_RETURN request that Shopify Flow sends to the webhook.\ntry {\n  const body = $input.first().json.body;\n  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('A JSON object is required.');\n  const allowed = ['action', 'order_id', 'returnId', 'kind', 'reason', 'items', 'returnShippingFee'];\n  if (body.action !== 'request' || Object.keys(body).some(key => !allowed.includes(key))) throw new Error('Invalid action or unexpected fields.');\n  if (typeof body.order_id !== 'string' || !body.order_id.trim() || typeof body.returnId !== 'string' || !body.returnId.trim()) throw new Error('order_id and returnId are required strings.');\n  if (body.order_id.length > 128 || body.returnId.length > 128) throw new Error('Identifiers are too long.');\n  if (!Array.isArray(body.items) || !body.items.length || body.items.length > 100) throw new Error('Between 1 and 100 return items are required.');\n  for (const item of body.items) {\n    if (!item || typeof item.sku !== 'string' || !item.sku.trim() || Object.keys(item).some(k => !['sku', 'quantity'].includes(k)) || !Number.isSafeInteger(item.quantity) || item.quantity < 1) throw new Error('Invalid SKU or quantity.');\n  }\n  if (body.kind !== 'CUSTOMER_RETURN' || typeof body.reason !== 'string' || !body.reason.trim() || body.reason.length > 2000 || (body.returnShippingFee !== undefined && (typeof body.returnShippingFee !== 'number' || !Number.isFinite(body.returnShippingFee) || body.returnShippingFee < 0))) throw new Error('Invalid return kind, reason or fee.');\n  return [{ json: { ...body, order_id: body.order_id.trim(), returnId: body.returnId.trim(), httpStatus: 200 } }];\n} catch (error) {\n  return [{ json: { httpStatus: 400, error: error.message } }];\n}"
+      },
+      "id": "d82cac72-37c4-4b56-8a3f-b16867d88543",
+      "name": "RT: Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "RT: Valid Input?",
+              "leftValue": "={{ $json.httpStatus === 200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ff03e0c9-a8fc-4c5f-a01b-c6b8b3cccfc4",
+      "name": "RT: Valid Input?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "623875150",
+          "mode": "list",
+          "cachedResultName": "Order"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order_ID",
+              "lookupValue": "={{ $json.order_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2b1d38e6-f26b-475a-a738-617c099b7994",
+      "name": "RT: Read Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        496,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6rfUvlI2zFdm4UQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Returns",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "order_id",
+              "lookupValue": "={{ $('RT: Validate Input').first().json.order_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c2b17dc4-ad96-4ee3-820e-5033c03a62ed",
+      "name": "RT: Read Ledger",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        720,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6rfUvlI2zFdm4UQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "1958885775",
+          "mode": "list",
+          "cachedResultName": "Inventory"
+        },
+        "options": {}
+      },
+      "id": "9487cc70-47b0-4fb1-afd0-2da0c4092d05",
+      "name": "RT: Read Inventory",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        944,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6rfUvlI2zFdm4UQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generated shared return service.\nclass ReturnWorkflowError extends Error {\n    statusCode;\n    constructor(message, statusCode = 400){\n        super(message), this.statusCode = statusCode;\n    }\n}\nconst fail = (message, status = 400)=>{\n    throw new ReturnWorkflowError(message, status);\n};\nconst money = (value)=>Math.round((value + Number.EPSILON) * 100) / 100;\nconst ordered = (items)=>[\n        ...items\n    ].sort((a, b)=>a.sku.localeCompare(b.sku));\nclass ReturnWorkflowService {\n    request(order, input) {\n        if (!input.returnId?.trim() || !input.reason?.trim() || ![\n            'RTO',\n            'CUSTOMER_RETURN'\n        ].includes(input.kind)) fail('Return ID, kind and reason are required.');\n        if (!Number.isFinite(input.returnShippingFee) || input.returnShippingFee < 0 || money(input.returnShippingFee) !== input.returnShippingFee) fail('Return shipping fee must be non-negative money with at most two decimal places.');\n        if (!Array.isArray(input.items) || !input.items.length) fail('Return items are required.');\n        const items = ordered(input.items.map(({ sku, quantity })=>({\n                sku,\n                quantity\n            })));\n        const seen = new Set();\n        for (const item of items){\n            if (!item.sku?.trim() || seen.has(item.sku) || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) fail('Each SKU must appear once with a positive integer quantity.');\n            seen.add(item.sku);\n            const lines = order.items.filter((line)=>line.sku === item.sku);\n            const available = lines.reduce((sum, line)=>sum + line.quantity, 0);\n            if (!lines.length || item.quantity > available) fail(`Return quantity exceeds ordered quantity for ${item.sku}.`);\n            if (lines.some((line)=>line.unitPrice !== lines[0].unitPrice || line.cogsUnit !== lines[0].cogsUnit)) fail(`Ambiguous prices for repeated SKU ${item.sku}.`);\n        }\n        const request = {\n            ...input,\n            returnId: input.returnId.trim(),\n            reason: input.reason.trim(),\n            items\n        };\n        const previous = order.returnRecord;\n        if (previous) {\n            const same = previous.returnId === request.returnId && previous.kind === request.kind && previous.reason === request.reason && previous.returnShippingFee === request.returnShippingFee && JSON.stringify(previous.items) === JSON.stringify(items);\n            if (!same) fail('This order already has a different return.', 409);\n            return {\n                returnRecord: previous,\n                replayed: true\n            };\n        }\n        if (input.kind === 'RTO') {\n            if (![\n                'DISPATCHED',\n                'IN_TRANSIT'\n            ].includes(order.status)) fail('RTO requires a dispatched or in-transit order.', 409);\n            const quantities = new Map();\n            for (const line of order.items)quantities.set(line.sku, (quantities.get(line.sku) || 0) + line.quantity);\n            if (items.length !== quantities.size || items.some((item)=>quantities.get(item.sku) !== item.quantity)) fail('RTO must include all ordered units.');\n        } else if ([\n            'CANCELLED',\n            'CANCELED'\n        ].includes(order.status)) fail('A cancelled order cannot be returned.', 409);\n        const returnRecord = {\n            ...request,\n            originalStatus: order.status,\n            requestedAt: new Date().toISOString(),\n            status: 'REQUESTED'\n        };\n        order.returnRecord = returnRecord;\n        order.status = 'RETURN_REQUESTED';\n        order.updatedAt = new Date();\n        return {\n            returnRecord,\n            replayed: false\n        };\n    }\n    receive(order, inventory, input) {\n        const record = order.returnRecord;\n        if (!record) return fail('Request a return before receiving it.', 409);\n        if (!Array.isArray(input.items) || input.items.length !== record.items.length) fail('Inspect every requested SKU exactly once.');\n        const items = ordered(input.items.map(({ sku, restockQuantity })=>({\n                sku,\n                restockQuantity\n            })));\n        const seen = new Set();\n        for (const item of items){\n            const requested = record.items.find((line)=>line.sku === item.sku);\n            if (!requested || seen.has(item.sku) || !Number.isSafeInteger(item.restockQuantity) || item.restockQuantity < 0 || item.restockQuantity > requested.quantity) fail('Inspection must contain valid saleable quantities for every requested SKU.');\n            seen.add(item.sku);\n        }\n        if (record.status !== 'REQUESTED') {\n            if (JSON.stringify(record.inspection.items) !== JSON.stringify(items)) fail('Receipt already recorded with a different inspection.', 409);\n            return {\n                returnRecord: record,\n                inventoryUpdates: [],\n                replayed: true\n            };\n        }\n        const inventoryUpdates = [];\n        let recoveredCogs = 0;\n        let refundAmount = 0;\n        for (const item of items){\n            const line = order.items.find((line)=>line.sku === item.sku);\n            const requested = record.items.find((line)=>line.sku === item.sku);\n            if (!line || !requested) return fail('Missing ordered return item.');\n            recoveredCogs += item.restockQuantity * line.cogsUnit;\n            refundAmount += requested.quantity * line.unitPrice;\n            if (item.restockQuantity === 0) continue;\n            const stock = inventory.get(item.sku);\n            if (!stock || !Number.isSafeInteger(stock.currentStock) || stock.currentStock < 0 || !Number.isSafeInteger(stock.currentStock + item.restockQuantity)) return fail(`Missing or invalid inventory for ${item.sku}; no stock was changed.`, 409);\n            inventoryUpdates.push({\n                sku: item.sku,\n                previousStock: stock.currentStock,\n                currentStock: stock.currentStock + item.restockQuantity\n            });\n        }\n        const now = new Date().toISOString();\n        const receipt = {\n            ...record,\n            inspection: {\n                items\n            },\n            receivedAt: now,\n            recoveredCogs: money(recoveredCogs),\n            refundAmount: record.kind === 'RTO' ? 0 : money(refundAmount)\n        };\n        const returnRecord = record.kind === 'RTO' ? {\n            ...receipt,\n            status: 'CLOSED',\n            refundReference: 'NOT_APPLICABLE_COD_RTO',\n            closedAt: now\n        } : {\n            ...receipt,\n            status: 'RECEIVED'\n        };\n        for (const update of inventoryUpdates){\n            const stock = inventory.get(update.sku);\n            if (stock) stock.currentStock = update.currentStock;\n        }\n        order.returnRecord = returnRecord;\n        order.status = record.kind === 'RTO' ? 'RETURNED_TO_ORIGIN' : 'RETURNED';\n        order.rtoSunkCost = record.returnShippingFee;\n        if (record.kind === 'RTO') order.customer.rtoCount += 1;\n        order.updatedAt = new Date();\n        return {\n            returnRecord,\n            inventoryUpdates,\n            replayed: false\n        };\n    }\n    confirmRefund(order, reference) {\n        if (typeof reference !== 'string' || !reference.trim()) fail('An external refund confirmation reference is required.');\n        reference = reference.trim();\n        const record = order.returnRecord;\n        if (!record || record.status === 'REQUESTED' || record.kind !== 'CUSTOMER_RETURN') return fail('Receive and inspect a customer return before confirming its refund.', 409);\n        if (record.status === 'CLOSED') {\n            if (record.refundReference !== reference) fail('Refund already confirmed with a different reference.', 409);\n            return {\n                returnRecord: record,\n                replayed: true\n            };\n        }\n        const returnRecord = {\n            ...record,\n            status: 'CLOSED',\n            refundReference: reference,\n            closedAt: new Date().toISOString()\n        };\n        order.returnRecord = returnRecord;\n        order.updatedAt = new Date();\n        return {\n            returnRecord,\n            replayed: false\n        };\n    }\n}\nconst returnWorkflow = new ReturnWorkflowService();\n\n// The shared return state machine is injected above this adapter by generate-return-workflow.mjs.\ntry {\n  const cmd = $('RT: Validate Input').first().json;\n  const stable = value => JSON.stringify(value, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v);\n  const fingerprint = stable({ ...cmd, httpStatus: undefined });\n  const rows = $('RT: Read Order').all().map(i => i.json).filter(r => String(r.Order_ID) === cmd.order_id);\n  if (!rows.length) throw new ReturnWorkflowError('Order not found.', 404);\n  const rowNumbers = rows.map(row => Number(row.row_number));\n  if (rowNumbers.some(n => !Number.isSafeInteger(n) || n < 2) || new Set(rowNumbers).size !== rowNumbers.length) throw new ReturnWorkflowError('Order rows need unique row_number values.', 409);\n  const seenLines = new Set();\n  for (const row of rows) {\n    // Old sheet rows lack Shopify line IDs. Identical legacy lines need human reconciliation.\n    const key = row.line_item_id ? 'id:' + String(row.line_item_id) : JSON.stringify([\n      row.Order_Date || '', row.Product_ID || '', row.variant_id || '',\n      row.Product_Name, String(row.Size), row.Color || '', Number(row.Quantity), Number(row.Unit_Price)\n    ]);\n    if (seenLines.has(key)) throw new ReturnWorkflowError('Duplicate or ambiguous order line; reconcile the source order before returning it.', 409);\n    seenLines.add(key);\n  }\n  const ledgers = $('RT: Read Ledger').all().map(i => i.json).filter(r => String(r.order_id) === cmd.order_id);\n  if (ledgers.length > 1) throw new ReturnWorkflowError('Duplicate return ledger rows require reconciliation.', 409);\n  const saved = ledgers[0];\n  let previous;\n  if (saved) {\n    if (!['PREPARED', 'COMMITTED'].includes(saved.phase)) throw new ReturnWorkflowError('Unknown ledger phase.', 409);\n    try { previous = JSON.parse(saved.plan_json); } catch (_) { throw new ReturnWorkflowError('Invalid return ledger JSON; reconcile before retrying.', 409); }\n    if (previous.record.returnId !== cmd.returnId) throw new ReturnWorkflowError('Return ID does not match the existing return.', 409);\n  }\n  const rawInventory = $input.all().map(i => i.json).filter(r => r.variant_sku);\n  const inventory = new Map();\n  for (const row of rawInventory) {\n    const sku = String(row.variant_sku).trim();\n    if (inventory.has(sku)) throw new ReturnWorkflowError('Duplicate inventory SKU: ' + sku, 409);\n    const quantity = row.quantity === '' || row.quantity === null ? NaN : Number(row.quantity);\n    if (!Number.isSafeInteger(quantity) || quantity < 0) throw new ReturnWorkflowError('Invalid inventory quantity: ' + sku, 409);\n    inventory.set(sku, { sku, currentStock: quantity, reorderThreshold: Number(row.reorder_point || 0) });\n  }\n  if (saved?.phase === 'PREPARED') {\n    if (previous.fingerprint !== fingerprint) throw new ReturnWorkflowError('Finish the prepared command before submitting a different action.', 409);\n    if (stable(previous.orderRows) !== stable(rowNumbers)) throw new ReturnWorkflowError('Order rows moved; reconcile the prepared return.', 409);\n    for (const update of previous.inventoryUpdates) {\n      const current = inventory.get(update.sku)?.currentStock;\n      if (current !== update.previousStock && current !== update.currentStock) throw new ReturnWorkflowError('Inventory changed during interrupted return; reconcile ' + update.sku, 409);\n    }\n    return [{ json: { httpStatus: 200, plan: previous, replayed: true } }];\n  }\n  const canonicalStatus = value => {\n    const text = String(value || '').trim().toUpperCase().replace(/[ -]/g, '_');\n    return ({ SHIPPED: 'DISPATCHED', PICKED_UP: 'IN_TRANSIT', OUT_FOR_DELIVERY: 'IN_TRANSIT', FAILED: 'IN_TRANSIT' })[text] || text;\n  };\n  const statuses = new Set(rows.map(r => canonicalStatus(r.Order_Status)));\n  if (!previous && statuses.size !== 1) throw new ReturnWorkflowError('Order lines have inconsistent statuses.', 409);\n  const items = rows.map(row => {\n    let matches;\n    if (row.variant_id) matches = rawInventory.filter(r => String(r.variant_id) === String(row.variant_id));\n    else matches = rawInventory.filter(r => String(r.item_name).trim() === String(row.Product_Name).trim() && String(r.size).trim() === String(row.Size).trim() && (!row.Color || String(r.color).trim() === String(row.Color).trim()));\n    if (matches.length !== 1) throw new ReturnWorkflowError('Missing or ambiguous inventory variant for ' + row.Product_Name + ' / ' + row.Size, 409);\n    const quantity = Number(row.Quantity);\n    const unitPrice = row.Unit_Price === '' || row.Unit_Price == null ? NaN : Number(row.Unit_Price);\n    if (!Number.isSafeInteger(quantity) || quantity < 1 || !Number.isFinite(unitPrice) || unitPrice < 0) throw new ReturnWorkflowError('Invalid order quantity or unit price.', 409);\n    return { sku: String(matches[0].variant_sku).trim(), title: String(row.Product_Name), quantity, unitPrice, cogsUnit: 0 };\n  });\n  const order = {\n    id: cmd.order_id, orderNumber: cmd.order_id, items,\n    status: previous?.orderStatus || [...statuses][0], returnRecord: previous?.record,\n    customer: { rtoCount: 0 }, totalRevenue: items.reduce((s, i) => s + i.quantity * i.unitPrice, 0),\n    cogsTotal: 0, rtoSunkCost: 0, shippingFee: 0, packagingCost: 0, adSpendAllocated: 0\n  };\n  let result;\n  if (cmd.action === 'request') result = returnWorkflow.request(order, { returnId: cmd.returnId, kind: cmd.kind, reason: cmd.reason, items: cmd.items, returnShippingFee: cmd.returnShippingFee ?? 0 });\n  else if (cmd.action === 'receive') result = returnWorkflow.receive(order, inventory, { items: cmd.items });\n  else if (cmd.action === 'refund') result = returnWorkflow.confirmRefund(order, cmd.reference);\n  else throw new ReturnWorkflowError('Invalid action.');\n  const inventoryUpdates = (result.inventoryUpdates || []).map(update => ({ ...update, needs_restock: update.currentStock <= inventory.get(update.sku).reorderThreshold ? 'YES' : 'NO' }));\n  const plan = { fingerprint, order_id: cmd.order_id, action: cmd.action, record: result.returnRecord, orderStatus: order.status, inventoryUpdates, orderRows: rowNumbers };\n  return [{ json: { httpStatus: 200, plan, replayed: result.replayed } }];\n} catch (error) {\n  if (!(error instanceof ReturnWorkflowError)) throw error;\n  return [{ json: { httpStatus: error.statusCode, error: error.message } }];\n}"
+      },
+      "id": "275eaa4e-ceb3-40a8-819f-bec4c1eb0f56",
+      "name": "RT: Prepare Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "RT: Valid Plan?",
+              "leftValue": "={{ $json.httpStatus === 200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a32a9b3d-7d76-4354-9a2c-4fd236a7a9d7",
+      "name": "RT: Valid Plan?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1616,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Returns",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.plan.order_id }}",
+            "return_id": "={{ $json.plan.record.returnId }}",
+            "kind": "={{ $json.plan.record.kind }}",
+            "return_status": "={{ $json.plan.record.status }}",
+            "phase": "PREPARED",
+            "plan_json": "={{ JSON.stringify($json.plan) }}",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "return_id",
+              "displayName": "return_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "return_status",
+              "displayName": "return_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phase",
+              "displayName": "phase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "plan_json",
+              "displayName": "plan_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "29bd2c50-18c3-4ff3-9a31-48b18c89d818",
+      "name": "RT: Save Prepared",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "position": [
+        1840,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6rfUvlI2zFdm4UQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "RT: Has Inventory Updates?",
+              "leftValue": "={{ $('RT: Restock on Request').first().json.plan.inventoryUpdates.length > 0 }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "id": "6c81d89d-7da4-450c-b74c-d18344509c33",
+      "name": "RT: Has Inventory Updates?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2064,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('RT: Restock on Request').first().json.plan.inventoryUpdates.map(update => ({ json: update }));"
+      },
+      "id": "d3b4eaff-9be6-456d-b75e-423cb00768fe",
+      "name": "RT: Expand Inventory Updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "cachedResultName": "Shoe Store Database - reviewed",
+          "mode": "list",
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4"
+        },
+        "sheetName": {
+          "__rl": true,
+          "cachedResultName": "Inventory",
+          "mode": "list",
+          "value": "1958885775"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "variant_sku"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "variant_sku",
+              "id": "variant_sku",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "quantity",
+              "id": "quantity",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "qty_returned",
+              "id": "qty_returned",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "needs_restock",
+              "id": "needs_restock",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "needs_restock": "={{ $json.needs_restock }}",
+            "qty_returned": "={{ $json.qty_returned }}",
+            "quantity": "={{ $json.currentStock }}",
+            "variant_sku": "={{ $json.sku }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "0297f5ae-993b-430e-b1f9-f6cd7da15f06",
+      "name": "RT: Apply Inventory",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "position": [
+        2512,
+        -80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6rfUvlI2zFdm4UQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('RT: Restock on Request').first().json }];"
+      },
+      "id": "fefa1a3d-ef9d-4fba-99d1-d3a896ad3800",
+      "name": "RT: Finish Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2736,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Returns",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.plan.order_id }}",
+            "return_id": "={{ $json.plan.record.returnId }}",
+            "kind": "={{ $json.plan.record.kind }}",
+            "return_status": "={{ $json.plan.record.status }}",
+            "phase": "COMMITTED",
+            "plan_json": "={{ JSON.stringify($json.plan) }}",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "return_id",
+              "displayName": "return_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "return_status",
+              "displayName": "return_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phase",
+              "displayName": "phase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "plan_json",
+              "displayName": "plan_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c876636d-4523-467c-a3bd-bc01e0312019",
+      "name": "RT: Save Committed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "position": [
+        2960,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6rfUvlI2zFdm4UQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('RT: Restock on Request').first().json.plan;\nreturn plan.orderRows.map(row_number => ({ json: { row_number, Order_Status: plan.orderStatus } }));"
+      },
+      "id": "6617d577-9eb9-4b64-8ff6-91b33f2230a9",
+      "name": "RT: Expand Order Updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3184,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "623875150",
+          "mode": "list",
+          "cachedResultName": "Order"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "Order_Status": "={{ $json.Order_Status }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7d4bbefe-618c-4ea2-af79-f2698ed03c2d",
+      "name": "RT: Update Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "position": [
+        3408,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6rfUvlI2zFdm4UQG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $('RT: Restock on Request').first().json;\nreturn [{ json: { order_id: result.plan.order_id, orderStatus: result.plan.orderStatus, returnRecord: result.plan.record, replayed: result.replayed, inventoryUpdates: result.plan.inventoryUpdates } }];"
+      },
+      "id": "30f082fe-bf31-40fe-8a48-a5acc1d2bf8a",
+      "name": "RT: Build Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3632,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Customer returns (Shopify Flow)\nShopify Flow (Return requested) → POST /webhook/shopify-return-requested?token=...\nBody: action=request, order_id (#1028), returnId, kind=CUSTOMER_RETURN, reason, items[{sku, quantity}]\nChecks: the order must exist in sheet 'Shoe Store Database - reviewed' (tab Order) and not be cancelled, SKUs must exist in Inventory. Shopify itself only lets the customer request a return after delivery, so the sheet status is not checked.\nSaves the return in tab Returns, sets Order_Status = RETURN_REQUESTED and adds the returned quantities back to Inventory (quantity and qty_returned) right away. Rejections go to Telegram.",
+        "height": 320,
+        "width": 760
+      },
+      "id": "d1e9740f-d8ee-4768-8305-d2c72cbc9674",
+      "name": "RT: Return Operations Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        608,
+        -576
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopify-return-requested",
+        "options": {}
+      },
+      "id": "ba14240a-06b8-4e58-ac40-cce465b7ea2f",
+      "name": "SH: Return Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -624,
+        112
+      ],
+      "webhookId": "8f92eb1b-cbb2-4aca-b523-51f5b5192e9b"
+    },
+    {
+      "parameters": {
+        "chatId": "8621170062",
+        "text": "=⚠️ طلب مرتجع من Shopify اترفض\n\n🧾 الطلب: {{ $('SH: Return Webhook').first().json.body?.order_id || '—' }}\n↩️ رقم المرتجع: {{ $('SH: Return Webhook').first().json.body?.returnId || '—' }}\n❗ السبب: {{ $json.error }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cb5f35d4-a2a9-4177-92d4-2bdacf87a868",
+      "name": "SH: Telegram Reject Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        208
+      ],
+      "webhookId": "36376843-3979-414b-b7bf-e99b820b14e4",
+      "credentials": {
+        "telegramApi": {
+          "id": "PKxf5sNFcgOcL6Qw",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst authorized = item.query?.token === 'CE087DC4D5F906408BAD4DCBEA424DE85E3ED0A6F88F20C3A63C4A72FAF6B06D';\nif (!authorized) return [{ json: { authorized: false, error: 'Unauthorized Shopify webhook.' } }];\nreturn [{ json: { ...item, authorized: true } }];"
+      },
+      "id": "30cfa528-e9bf-4ccf-970e-11d3f31a4ee6",
+      "name": "SH: Validate Webhook Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "sh-auth-ok",
+              "leftValue": "={{ $json.authorized === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "075578b7-f263-4558-8afb-dbda7fd448e2",
+      "name": "SH: Auth OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -176,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Adds the returned quantities back to Inventory (quantity and qty_returned) as soon as the return is requested.\ntry {\n  const item = $input.first().json;\n  if (item.httpStatus !== 200 || item.replayed || item.plan.action !== 'request') return [{ json: item }];\n  const inventory = new Map($('RT: Read Inventory').all().map(i => i.json).filter(r => r.variant_sku).map(r => [String(r.variant_sku).trim(), r]));\n  const updates = item.plan.record.items.map(({ sku, quantity }) => {\n    const row = inventory.get(sku);\n    const previousStock = Number(row && row.quantity);\n    if (!row || !Number.isSafeInteger(previousStock) || previousStock < 0) throw new Error('Missing or invalid inventory for ' + sku);\n    const previousReturned = row.qty_returned === '' || row.qty_returned == null ? 0 : Number(row.qty_returned);\n    if (!Number.isSafeInteger(previousReturned) || previousReturned < 0) throw new Error('Invalid qty_returned for ' + sku);\n    const currentStock = previousStock + quantity;\n    const reorder = Number(row.reorder_point || 0);\n    return { sku, previousStock, currentStock, qty_returned: previousReturned + quantity, needs_restock: currentStock <= reorder ? 'YES' : 'NO' };\n  });\n  return [{ json: { ...item, plan: { ...item.plan, inventoryUpdates: updates } } }];\n} catch (error) {\n  return [{ json: { httpStatus: 409, error: error.message } }];\n}"
+      },
+      "id": "f498623b-3fe4-47ac-8334-292f2439d43a",
+      "name": "RT: Restock on Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        48
+      ]
+    }
+  ],
+  "pinData": {
+    "SH: Return Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "mahmoud-n8n.duckdns.org",
+            "user-agent": "Ruby",
+            "content-length": "237",
+            "accept": "*/*",
+            "accept-encoding": "gzip;q=1.0,deflate;q=0.6,identity;q=0.3",
+            "content-type": "application/json",
+            "traceparent": "00-91301157d6726c30cd8e8ecbc929e8ac-547e48255235bc85-01",
+            "via": "1.1 Caddy",
+            "x-cloud-trace-context": "91301157d6726c30cd8e8ecbc929e8ac/6088383071381732485;o=1",
+            "x-forwarded-for": "34.138.133.94",
+            "x-forwarded-host": "mahmoud-n8n.duckdns.org",
+            "x-forwarded-proto": "https",
+            "x-shopify-maestro-reqid": "01a23db1-0cbb-76f0-b54b-cd5f12a56a15",
+            "x-shopify-trace-context": "91301157d6726c30cd8e8ecbc929e8ac/6088383071381732485;o=1",
+            "x-shopify-trace-hint": "true"
+          },
+          "params": {},
+          "query": {
+            "token": "CE087DC4D5F906408BAD4DCBEA424DE85E3ED0A6F88F20C3A63C4A72FAF6B06D"
+          },
+          "body": {
+            "action": "request",
+            "order_id": "#1031",
+            "returnId": "#1031-R1",
+            "kind": "CUSTOMER_RETURN",
+            "reason": "Customer return request",
+            "items": [
+              {
+                "sku": "SNK-002-40",
+                "quantity": 1
+              }
+            ],
+            "returnShippingFee": 0
+          },
+          "webhookUrl": "https://mahmoud-n8n.duckdns.org/webhook/shopify-return-requested",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "RT: Validate Input": {
+      "main": [
+        [
+          {
+            "node": "RT: Valid Input?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Valid Input?": {
+      "main": [
+        [
+          {
+            "node": "RT: Read Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SH: Telegram Reject Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Read Order": {
+      "main": [
+        [
+          {
+            "node": "RT: Read Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Read Ledger": {
+      "main": [
+        [
+          {
+            "node": "RT: Read Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Read Inventory": {
+      "main": [
+        [
+          {
+            "node": "RT: Prepare Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Valid Plan?": {
+      "main": [
+        [
+          {
+            "node": "RT: Save Prepared",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SH: Telegram Reject Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Save Prepared": {
+      "main": [
+        [
+          {
+            "node": "RT: Has Inventory Updates?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Has Inventory Updates?": {
+      "main": [
+        [
+          {
+            "node": "RT: Expand Inventory Updates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "RT: Finish Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Expand Inventory Updates": {
+      "main": [
+        [
+          {
+            "node": "RT: Apply Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Apply Inventory": {
+      "main": [
+        [
+          {
+            "node": "RT: Finish Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Finish Return": {
+      "main": [
+        [
+          {
+            "node": "RT: Save Committed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Save Committed": {
+      "main": [
+        [
+          {
+            "node": "RT: Expand Order Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Expand Order Updates": {
+      "main": [
+        [
+          {
+            "node": "RT: Update Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Update Order": {
+      "main": [
+        [
+          {
+            "node": "RT: Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SH: Return Webhook": {
+      "main": [
+        [
+          {
+            "node": "SH: Validate Webhook Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SH: Validate Webhook Token": {
+      "main": [
+        [
+          {
+            "node": "SH: Auth OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SH: Auth OK?": {
+      "main": [
+        [
+          {
+            "node": "RT: Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Prepare Return": {
+      "main": [
+        [
+          {
+            "node": "RT: Restock on Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RT: Restock on Request": {
+      "main": [
+        [
+          {
+            "node": "RT: Valid Plan?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "d1664577-26bf-4464-8ce4-316ebc8c8d38",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "240b78b19112dd3efe44edb531f1c5162a315a5d1e876b5e375bd474a91a62ea"
+  },
+  "nodeGroups": [],
+  "id": "HX1v6LQ5ISdvajJQ",
+  "tags": []
+}
