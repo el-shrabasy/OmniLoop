@@ -1,42 +1,346 @@
 {
   "id": "4z6jCYuhSQH9dVGC",
-  "name": "Tracking flow",
+  "name": "Tracking flow v2",
   "description": null,
   "active": true,
-  "activeVersionId": "af33dd5e-7b86-431b-a42f-0d8770fe125a",
+  "activeVersionId": "dce3e97a-257d-4be0-aa4e-f6c1c078db8b",
   "createdAt": "2026-11-30T17:56:20.667Z",
-  "updatedAt": "2026-12-03T14:21:55.965Z",
+  "updatedAt": "2026-12-05T14:10:28.847Z",
   "isArchived": false,
-  "versionId": "af33dd5e-7b86-431b-a42f-0d8770fe125a",
-  "versionCounter": 5,
+  "versionId": "dce3e97a-257d-4be0-aa4e-f6c1c078db8b",
+  "versionCounter": 34,
   "sourceWorkflowId": null,
   "triggerCount": 2,
   "nodes": [
     {
-      "id": "994eb29a-7212-46dd-afc1-c35846f1ec2d",
-      "name": "Sticky Note2",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
+      "id": "76b6f5a6-907e-455b-a60c-893df390499d",
+      "name": "Shopify Status Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
       "position": [
-        -576,
-        -208
+        3056,
+        1232
       ],
       "parameters": {
-        "content": "TRACKING",
-        "height": 848,
-        "width": 3888,
-        "color": "#3D7B3E"
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "shopify-status-gate",
+              "leftValue": "={{ ['out_for_delivery','delivered'].includes(String($('Build Message1').first().json.status || '').toLowerCase()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
       }
     },
     {
-      "id": "c290e0aa-0cd9-4f72-9f7b-eda8faf1d837",
-      "name": "Shipping Webhook",
+      "id": "d61b07a3-7190-4b66-920b-b2f4a29d370a",
+      "name": "Shopify: Load Order & Fulfillment Orders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3296,
+        1120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://1rhuuc-at.myshopify.com/admin/api/2026-10/graphql.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const raw = String($('Build Message1').first().json.order_id || '').trim();\n  const id = raw.startsWith('gid://shopify/Order/') ? raw : 'gid://shopify/Order/' + raw.replace(/^#/, '');\n  const name = raw.startsWith('#') ? raw : '#' + raw;\n  return { query: \"query LookupOrder($id: ID!, $search: String!) {\\n  order(id: $id) { ...OrderSyncFields }\\n  orders(first: 1, query: $search) { nodes { ...OrderSyncFields } }\\n}\\nfragment OrderSyncFields on Order {\\n  id\\n  displayFinancialStatus\\n  canMarkAsPaid\\n  fulfillments { id events(first: 50) { nodes { status } } }\\n  fulfillmentOrders(first: 100) {\\n    nodes {\\n      id\\n      supportedActions { action }\\n      assignedLocation { location { id } }\\n      lineItems(first: 100) { nodes { id remainingQuantity } }\\n    }\\n  }\\n}\", variables: { id, search: 'name:' + name } };\n})() }}",
+        "options": {
+          "response": {}
+        }
+      },
+      "credentials": {
+        "shopifyOAuth2Api": {
+          "id": "ry9jkIFf3ylyWCWH",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "id": "69e4612c-3403-4e04-a2d6-91a4666dc046",
+      "name": "Prepare Shopify Fulfillment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3504,
+        1120
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const order = $json.data?.order || $json.data?.orders?.nodes?.[0];\nconst raw = String($('Build Message1').first().json.order_id || '').trim();\nif ($json.errors?.length) throw new Error('Shopify: ' + $json.errors.map(e => e.message).join('; '));\nif (!order?.id) throw new Error('Shopify order not found for Order_ID: ' + raw);\n\nconst existing = (order.fulfillments || []).filter(f => f?.id);\nconst fulfillmentOrders = [];\nconst locations = new Set();\nfor (const fo of order.fulfillmentOrders?.nodes || []) {\n  const canCreate = (fo.supportedActions || []).some(a => a?.action === 'CREATE_FULFILLMENT');\n  const remaining = (fo.lineItems?.nodes || []).filter(li => Number(li.remainingQuantity) > 0);\n  if (!canCreate || !remaining.length) continue;\n  locations.add(fo.assignedLocation?.location?.id || fo.id);\n  fulfillmentOrders.push({\n    fulfillmentOrderId: fo.id,\n    fulfillmentOrderLineItems: remaining.map(li => ({ id: li.id, quantity: Number(li.remainingQuantity) }))\n  });\n}\nif (locations.size > 1) throw new Error('This order has fulfillable items at multiple Shopify locations; separate fulfillments are required.');\nconst result = {\n  orderGid: order.id,\n  canMarkAsPaid: order.canMarkAsPaid === true,\n  existingFulfillments: existing.map(f => ({ id: f.id, events: (f.events?.nodes || []).map(e => e.status) }))\n};\nif (fulfillmentOrders.length) {\n  return { json: { ...result, fulfillmentInput: { lineItemsByFulfillmentOrder: fulfillmentOrders } } };\n}\nconst latest = existing[existing.length - 1];\nif (!latest?.id) throw new Error('No fulfillable Shopify items or existing fulfillment were found.');\nreturn { json: { ...result, fulfillmentInput: null, fulfillmentId: latest.id } };"
+      }
+    },
+    {
+      "id": "87879b93-bd3c-4166-9a05-51849ca437f7",
+      "name": "Shopify: Create Fulfillment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3712,
+        1120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "shopify-create-fulfillment-",
+              "leftValue": "={{ Array.isArray($json.fulfillmentInput?.lineItemsByFulfillmentOrder) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7df2a44f-0f8a-4f86-b956-95dd6de6e9a4",
+      "name": "Shopify: Create Fulfillment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3904,
+        960
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://1rhuuc-at.myshopify.com/admin/api/2026-10/graphql.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  query: \"mutation CreateFulfillment($input: FulfillmentInput!) { fulfillmentCreate(fulfillment: $input) { fulfillment { id status } userErrors { field message } } }\",\n  variables: { input: {\n    ...$json.fulfillmentInput,\n    notifyCustomer: false,\n    ...($('Build Message1').first().json.tracking_number ? {\n      trackingInfo: {\n        company: String($('Build Message1').first().json.carrier || '').toLowerCase() === 'bosta' ? 'Bosta' : 'Other',\n        number: String($('Build Message1').first().json.tracking_number)\n      }\n    } : {})\n  } }\n}) }}",
+        "options": {
+          "response": {}
+        }
+      },
+      "credentials": {
+        "shopifyOAuth2Api": {
+          "id": "ry9jkIFf3ylyWCWH",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "id": "aecf59bf-1c2f-4255-9935-b5d39a5ea813",
+      "name": "Prepare Shopify Delivery Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        1136
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const status = String($('Build Message1').first().json.status || '').toLowerCase();\nconst eventStatus = status === 'delivered' ? 'DELIVERED' : 'OUT_FOR_DELIVERY';\nconst base = $('Prepare Shopify Fulfillment').first().json;\nlet fulfillmentId = base.fulfillmentId;\nif ($('Shopify: Create Fulfillment').isExecuted) {\n  const created = $('Shopify: Create Fulfillment').first().json.data?.fulfillmentCreate;\n  if (!created?.fulfillment?.id) {\n    const errors = created?.userErrors || [];\n    throw new Error(errors.map(e => e.message).join('; ') || 'Shopify did not return a fulfillment ID.');\n  }\n  fulfillmentId = created.fulfillment.id;\n}\nif (!fulfillmentId) throw new Error('No Shopify fulfillment ID is available for the delivery event.');\nconst priorEvents = (base.existingFulfillments || []).find(f => f.id === fulfillmentId)?.events || [];\nreturn { json: { fulfillmentId, eventStatus, needsEvent: !priorEvents.includes(eventStatus), orderGid: base.orderGid, canMarkAsPaid: base.canMarkAsPaid } };"
+      }
+    },
+    {
+      "id": "be3d05f0-10cd-41fe-bfaf-5da9f6a55b5d",
+      "name": "Shopify: Record Delivery Event?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4288,
+        1136
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "shopify-record-delivery-event-",
+              "leftValue": "={{ $json.needsEvent === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "468093a0-d147-4b11-b127-f07d21b90226",
+      "name": "Shopify: Record Delivery Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4480,
+        944
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://1rhuuc-at.myshopify.com/admin/api/2026-10/graphql.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  query: \"mutation CreateFulfillmentEvent($input: FulfillmentEventInput!) { fulfillmentEventCreate(fulfillmentEvent: $input) { fulfillmentEvent { id status } userErrors { field message } } }\",\n  variables: { input: { fulfillmentId: $json.fulfillmentId, status: $json.eventStatus, happenedAt: $now.toISO() } }\n}) }}",
+        "options": {
+          "response": {}
+        }
+      },
+      "credentials": {
+        "shopifyOAuth2Api": {
+          "id": "ry9jkIFf3ylyWCWH",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "id": "1d719406-9eac-4762-9dc7-4dc9d400de6f",
+      "name": "Validate Shopify Delivery Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4672,
+        944
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "if ($json.errors?.length) throw new Error('Shopify: ' + $json.errors.map(e => e.message).join('; '));\nconst result = $json.data?.fulfillmentEventCreate;\nif (!result?.fulfillmentEvent) {\n  const errors = result?.userErrors || [];\n  throw new Error(errors.map(e => e.message).join('; ') || 'Shopify did not create the fulfillment event.');\n}\nreturn { json: $json };"
+      }
+    },
+    {
+      "id": "fac1307c-f99d-491a-93c9-5d9984a0698c",
+      "name": "Shopify: Mark Paid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4896,
+        1152
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "shopify-mark-paid-",
+              "leftValue": "={{ String($('Build Message1').first().json.status || '').toLowerCase() === 'delivered' && $('Prepare Shopify Fulfillment').first().json.canMarkAsPaid === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f5493302-8e90-42f4-b43c-61d8214353a6",
+      "name": "Shopify: Mark Order as Paid",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5136,
+        960
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://1rhuuc-at.myshopify.com/admin/api/2026-10/graphql.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "shopifyOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  query: \"mutation MarkOrderAsPaid($input: OrderMarkAsPaidInput!) { orderMarkAsPaid(input: $input) { order { id displayFinancialStatus } userErrors { field message } } }\",\n  variables: { input: { id: $('Prepare Shopify Fulfillment').first().json.orderGid } }\n}) }}",
+        "options": {
+          "response": {}
+        }
+      },
+      "credentials": {
+        "shopifyOAuth2Api": {
+          "id": "ry9jkIFf3ylyWCWH",
+          "name": "Shopify account"
+        }
+      }
+    },
+    {
+      "id": "94553d32-a457-4c71-8879-4f41a9dfce8e",
+      "name": "Validate Shopify Payment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5360,
+        960
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "if ($json.errors?.length) throw new Error('Shopify: ' + $json.errors.map(e => e.message).join('; '));\nconst result = $json.data?.orderMarkAsPaid;\nif (!result?.order || result.order.displayFinancialStatus !== 'PAID') {\n  const errors = result?.userErrors || [];\n  throw new Error(errors.map(e => e.message).join('; ') || 'Shopify did not confirm the order as paid.');\n}\nreturn { json: $json };"
+      }
+    },
+    {
+      "id": "522e91de-0a46-423b-8a12-f50eae24e550",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2992,
+        928
+      ],
+      "parameters": {
+        "content": "",
+        "height": 480,
+        "width": 2806,
+        "color": 5
+      }
+    },
+    {
+      "id": "07749a3a-b6d7-4ca1-bd04-53c1387ec2cd",
+      "name": "Shipping Webhook1",
       "webhookId": "shipping-tracking-4",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -176,
-        160
+        896,
+        1200
       ],
       "parameters": {
         "httpMethod": "POST",
@@ -45,13 +349,13 @@
       }
     },
     {
-      "id": "d4038054-0177-4417-86b4-1cd84dab7380",
-      "name": "Normalize: Manual",
+      "id": "9fac7c66-bf37-45a4-9c6d-924ce812cdba",
+      "name": "Normalize: Manual1",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        0,
-        160
+        1072,
+        1200
       ],
       "parameters": {
         "assignments": {
@@ -104,14 +408,14 @@
       }
     },
     {
-      "id": "23580a2c-d1f1-4331-82b6-a4265da1083c",
-      "name": "Bosta Webhook",
+      "id": "b865d9fd-f0bc-4858-b7d6-cc4bd8de56ae",
+      "name": "Bosta Webhook1",
       "webhookId": "6dc81fd6-2ff3-4696-b4dd-dca8ac9375ab",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -176,
-        -16
+        896,
+        1024
       ],
       "parameters": {
         "httpMethod": "POST",
@@ -127,13 +431,13 @@
       }
     },
     {
-      "id": "dee5de5e-be09-4467-a518-783868a8a2c4",
-      "name": "Normalize: Bosta Webhook",
+      "id": "0467d2d1-9d55-4498-a7ef-5083b6065a60",
+      "name": "Normalize: Bosta Webhook1",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        0,
-        -16
+        1072,
+        1024
       ],
       "parameters": {
         "assignments": {
@@ -186,13 +490,13 @@
       }
     },
     {
-      "id": "606103fc-e534-4b08-b0b2-ccd15376de2e",
-      "name": "Unknown Status Only",
+      "id": "6dcc5c91-e033-44c7-a7f2-204ad55abc19",
+      "name": "Unknown Status Only1",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        1168,
-        464
+        2272,
+        1264
       ],
       "parameters": {
         "conditions": {
@@ -240,16 +544,16 @@
       }
     },
     {
-      "id": "f7777b5f-8ea8-4bf0-9835-ba226ca824c6",
-      "name": "Log Unknown Carrier Status",
+      "id": "997aacf7-3cae-475f-9361-16638b87aea2",
+      "name": "Log Unknown Carrier Status1",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "position": [
-        1376,
-        464
+        2480,
+        1264
       ],
       "parameters": {
         "operation": "update",
@@ -269,7 +573,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "Order_ID": "={{ $json.order_id }}",
-            "Notes": "={{ 'Unknown carrier status: ' + $json.carrier_status + ' at ' + $now.toFormat('yyyy-MM-dd HH:mm:ss') }}"
+            "Notes": "={{ ($json.carrier_status || '').toUpperCase().includes('RETURN') ? 'Return status: ' + $json.carrier_status + ' at ' + $now.toFormat('yyyy-MM-dd HH:mm:ss') : 'Unknown carrier status: ' + $json.carrier_status + ' at ' + $now.toFormat('yyyy-MM-dd HH:mm:ss') }}"
           },
           "matchingColumns": [
             "Order_ID"
@@ -307,161 +611,13 @@
       }
     },
     {
-      "id": "fb78e3f8-82a0-4026-a7f9-3420beb4d3e2",
-      "name": "Get Order from Sheet",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "alwaysOutputData": false,
-      "retryOnFail": true,
-      "waitBetweenTries": 2002,
-      "position": [
-        288,
-        80
-      ],
-      "parameters": {
-        "documentId": {
-          "__rl": true,
-          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
-          "mode": "list",
-          "cachedResultName": "Shoe Store Database - reviewed",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "Shipments",
-          "mode": "name"
-        },
-        "filtersUI": {
-          "values": [
-            {
-              "lookupColumn": "tracking_number",
-              "lookupValue": "={{ $json.tracking_number }}"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "dawjxk1WcDheKNDY",
-          "name": "Google Sheets account"
-        }
-      }
-    },
-    {
-      "id": "b1e8d2c4-4acb-49df-97d6-ff5814f9d25e",
-      "name": "Route by Carrier",
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 3.2,
-      "position": [
-        496,
-        80
-      ],
-      "parameters": {
-        "rules": {
-          "values": [
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 2
-                },
-                "conditions": [
-                  {
-                    "id": "rc-bosta",
-                    "leftValue": "={{ String($json.carrier || '').trim().toLowerCase() }}",
-                    "rightValue": "bosta",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals"
-                    }
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "bosta"
-            }
-          ]
-        },
-        "options": {
-          "fallbackOutput": "extra",
-          "renameFallbackOutput": "manual"
-        }
-      }
-    },
-    {
-      "id": "5853568c-31e4-4272-952a-c57423c5360c",
-      "name": "Bosta Status Adapter",
+      "id": "15be6761-39df-44be-bb41-032f88ec7bf2",
+      "name": "Build Message1",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        704,
-        -32
-      ],
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "// ===== جدول تحويل حالات Bosta =====\n// 10 و 20 مش في الجدول عن قصد: بيطلعوا null، فمفيش إشعار، وبيتسجّلوا في carrier_status\n// أي كود تاني مش موجود هنا بيتعامل بنفس الطريقة\nconst CODE_MAP = {\n  21: 'picked_up',        // Picked up\n  26: 'in_transit',\n  30: 'in_transit',       // In transit between hubs\n  41: 'out_for_delivery', // Out for delivery\n  45: 'delivered',        // ⚠️ مش مؤكد: جدول Bosta الرسمي بيقول 45 = Cleared from Customs\n  60: 'delivered',        // مؤكد من جدول Bosta الرسمي\n  46: 'failed',           // Returned to business\n  47: 'failed',           // Exception\n  48: 'failed',           // Terminated\n};\n\n// لو الحالة جت نص بدل رقم (الترتيب مهم: الأخص الأول)\nconst TEXT_MAP = [\n  ['out for delivery', 'out_for_delivery'],\n  ['undeliver', 'failed'],\n  ['return', 'failed'],\n  ['exception', 'failed'],\n  ['terminat', 'failed'],\n  ['cancel', 'failed'],\n  ['lost', 'failed'],\n  ['damage', 'failed'],\n  ['delivered', 'delivered'],\n  ['received at warehouse', 'picked_up'],\n  ['picked up', 'picked_up'],\n  ['in transit', 'in_transit'],\n];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\n// ===== تحويل الحالة =====\nlet raw = input.raw_status;\nif (raw && typeof raw === 'object') raw = raw.code ?? raw.value ?? '';\nconst rawStr = String(raw ?? '').trim();\n\nlet status = null;\nif (/^\\d+$/.test(rawStr)) {\n  status = CODE_MAP[Number(rawStr)] || null;\n} else if (rawStr) {\n  const text = rawStr.toLowerCase().replace(/[_-]/g, ' ');\n  const hit = TEXT_MAP.find(([needle]) => text.includes(needle));\n  status = hit ? hit[1] : null;\n}\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: 'bosta',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
-      }
-    },
-    {
-      "id": "937b0f3a-ece5-4272-91b4-f40154e2ec45",
-      "name": "Generic Status Adapter",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        704,
-        208
-      ],
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "// ===== الحالات الموحّدة المسموح بيها =====\nconst VALID = ['picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'failed'];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\nconst rawStr = String(input.raw_status ?? '').trim();\nconst normalized = rawStr.toLowerCase();\nconst status = VALID.includes(normalized) ? normalized : null;\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: String(sheet.carrier || '').trim().toLowerCase() || 'manual',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
-      }
-    },
-    {
-      "id": "671f5bf6-c7f5-476d-8272-a2706fd8be66",
-      "name": "Status Changed?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        928,
-        96
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "sc-changed",
-              "leftValue": "={{ !!$json.status && $json.status !== $json.previous_status }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "e6ae4a9f-7c0f-4855-bef0-0f357ef19cc4",
-      "name": "Build Message",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1360,
-        0
+        2240,
+        992
       ],
       "parameters": {
         "mode": "runOnceForEachItem",
@@ -469,13 +625,13 @@
       }
     },
     {
-      "id": "eae399e4-eaf6-43d6-8add-2fe38919cf53",
-      "name": "Skip Generic Email?",
+      "id": "2a56e4cc-3b76-4747-8c6a-26195cfc97c1",
+      "name": "Skip Generic Email?1",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1600,
-        0
+        2512,
+        992
       ],
       "parameters": {
         "conditions": {
@@ -503,8 +659,8 @@
       }
     },
     {
-      "id": "567e7475-8bef-448d-9c14-d4fc3dcaac98",
-      "name": "Send Tracking Notification",
+      "id": "1efeab53-696a-482c-aa04-07e163a86a70",
+      "name": "Send Tracking Notification1",
       "webhookId": "cd5036bc-332e-4c23-a32f-2e69bc68e170",
       "type": "n8n-nodes-evolution-api-english.evolutionApi",
       "typeVersion": 1,
@@ -513,13 +669,13 @@
       "waitBetweenTries": 2000,
       "onError": "continueRegularOutput",
       "position": [
-        1856,
-        224
+        2720,
+        1264
       ],
       "parameters": {
         "resource": "messages-api",
         "instanceName": "AUTO",
-        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet1').item.json.phone || $('Get Order from Sheet1').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
         "messageText": "={{ $json.message }}",
         "options_message": {}
       },
@@ -531,16 +687,16 @@
       }
     },
     {
-      "id": "aa39dcf6-903b-48d9-9e0a-d583189171c6",
-      "name": "Update Order Status",
+      "id": "ae21efa8-cf25-4d16-9152-a509f8ed7c81",
+      "name": "Update Order Status1",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "position": [
-        2112,
-        -16
+        5840,
+        1248
       ],
       "parameters": {
         "operation": "update",
@@ -559,8 +715,8 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Order_ID": "={{ $('Build Message').item.json.order_id }}",
-            "Order_Status": "={{ $('Build Message').item.json.status }}"
+            "Order_ID": "={{ $('Build Message1').item.json.order_id }}",
+            "Order_Status": "={{ $('Build Message1').item.json.status }}"
           },
           "matchingColumns": [
             "Order_ID"
@@ -598,13 +754,13 @@
       }
     },
     {
-      "id": "960e64db-82ed-4729-b76b-b18b16b17f4e",
-      "name": "Route by Status",
+      "id": "79833f8e-61f5-423f-8145-23be7b43520e",
+      "name": "Route by Status1",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2544,
-        80
+        6128,
+        1248
       ],
       "parameters": {
         "rules": {
@@ -620,7 +776,7 @@
                 "conditions": [
                   {
                     "id": "rs-delivered",
-                    "leftValue": "={{ $('Build Message').item.json.status }}",
+                    "leftValue": "={{ $('Build Message1').item.json.status }}",
                     "rightValue": "delivered",
                     "operator": {
                       "type": "string",
@@ -644,7 +800,7 @@
                 "conditions": [
                   {
                     "id": "rs-ofd",
-                    "leftValue": "={{ $('Build Message').item.json.status }}",
+                    "leftValue": "={{ $('Build Message1').item.json.status }}",
                     "rightValue": "out_for_delivery",
                     "operator": {
                       "type": "string",
@@ -663,22 +819,22 @@
       }
     },
     {
-      "id": "de56b45c-ebe3-416e-a83d-2b1b530d0e69",
-      "name": "Wait Before Survey",
+      "id": "b967bc07-942b-4573-85b6-9eeb38272bf0",
+      "name": "Wait Before Survey1",
       "webhookId": "wait-survey-4",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        2736,
-        -48
+        6320,
+        1120
       ],
       "parameters": {
         "amount": 2
       }
     },
     {
-      "id": "8dbf19da-6004-4276-bf8a-dd0452bc7c50",
-      "name": "Send Survey",
+      "id": "9488ce66-63c9-4c93-990a-4cce752ff7c7",
+      "name": "Send Survey1",
       "webhookId": "4ff94051-b871-4d9d-81d2-092fe1261a75",
       "type": "n8n-nodes-evolution-api-english.evolutionApi",
       "typeVersion": 1,
@@ -686,14 +842,14 @@
       "waitBetweenTries": 2000,
       "onError": "continueRegularOutput",
       "position": [
-        2960,
-        -48
+        6544,
+        1120
       ],
       "parameters": {
         "resource": "messages-api",
         "instanceName": "AUTO",
-        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
-        "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }}،\n\nشكراً لتسوقك معانا! ممكن تقيّم تجربتك مع الطلب رقم {{ $('Build Message').item.json.order_id }}؟\nhttps://docs.google.com/forms/d/e/1FAIpQLScNfRMC7sNiNBbF4maJGv3mSxW3yP3G0CJuTjqG9cgdqd_rZQ/viewform",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet1').item.json.phone || $('Get Order from Sheet1').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "messageText": "=أهلاً {{ $('Build Message1').item.json.customer_name }}،\n\nشكراً لتسوقك معانا! ممكن تقيّم تجربتك مع الطلب رقم {{ $('Build Message1').item.json.order_id }}؟\nhttps://docs.google.com/forms/d/e/1FAIpQLScNfRMC7sNiNBbF4maJGv3mSxW3yP3G0CJuTjqG9cgdqd_rZQ/viewform",
         "options_message": {}
       },
       "credentials": {
@@ -704,8 +860,8 @@
       }
     },
     {
-      "id": "225744fe-3651-4722-9bf1-4d2f846ff8b4",
-      "name": "Send OFD Customer Message",
+      "id": "59347614-97a9-4b8f-94f4-c4759cf53b62",
+      "name": "Send OFD Customer Message1",
       "webhookId": "e437d5fc-0088-45eb-bb21-3c6cadc399c6",
       "type": "n8n-nodes-evolution-api-english.evolutionApi",
       "typeVersion": 1,
@@ -714,14 +870,14 @@
       "waitBetweenTries": 2000,
       "onError": "continueRegularOutput",
       "position": [
-        2784,
-        192
+        6368,
+        1360
       ],
       "parameters": {
         "resource": "messages-api",
         "instanceName": "AUTO",
-        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
-        "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }} 🚚\n\nطلبك رقم {{ $('Build Message').item.json.order_id }} خرج مع المندوب وهيوصلك النهاردة.\nرقم التتبع: {{ $('Build Message').item.json.tracking_number }}",
+        "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet1').item.json.phone || $('Get Order from Sheet1').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
+        "messageText": "=أهلاً {{ $('Build Message1').item.json.customer_name }} 🚚\n\nطلبك رقم {{ $('Build Message1').item.json.order_id }} خرج مع المندوب وهيوصلك النهاردة.\nرقم التتبع: {{ $('Build Message1').item.json.tracking_number }}",
         "options_message": {}
       },
       "credentials": {
@@ -730,207 +886,515 @@
           "name": "Evolution account"
         }
       }
+    },
+    {
+      "id": "32945bce-6c3c-4c7f-86cf-fd3a3b485155",
+      "name": "Status Changed?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        1136
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "sc-changed",
+              "leftValue": "={{ !!$json.status && $json.status !== $json.previous_status }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c05498fb-6243-4af5-9f30-5e8b0db54c1e",
+      "name": "Generic Status Adapter1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        1248
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ===== الحالات الموحّدة المسموح بيها =====\nconst VALID = ['picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'failed'];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook1', 'Normalize: Manual1', 'Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\nconst rawStr = String(input.raw_status ?? '').trim();\nconst normalized = rawStr.toLowerCase();\nconst status = VALID.includes(normalized) ? normalized : null;\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: String(sheet.carrier || '').trim().toLowerCase() || 'manual',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
+      }
+    },
+    {
+      "id": "4625744e-23b1-4e5c-aafe-c15e5b674884",
+      "name": "Bosta Status Adapter1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        1008
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ===== جدول تحويل حالات Bosta =====\n// 10 و 20 مش في الجدول عن قصد: بيطلعوا null، فمفيش إشعار، وبيتسجّلوا في carrier_status\n// أي كود تاني مش موجود هنا بيتعامل بنفس الطريقة\nconst CODE_MAP = {\n  21: 'picked_up',        // Picked up\n  26: 'in_transit',\n  30: 'in_transit',       // In transit between hubs\n  41: 'out_for_delivery', // Out for delivery\n  45: 'delivered',        // ⚠️ مش مؤكد: جدول Bosta الرسمي بيقول 45 = Cleared from Customs\n  60: 'delivered',        // مؤكد من جدول Bosta الرسمي\n  46: 'failed',           // Returned to business\n  47: 'failed',           // Exception\n  48: 'failed',           // Terminated\n};\n\n// لو الحالة جت نص بدل رقم (الترتيب مهم: الأخص الأول)\nconst TEXT_MAP = [\n  ['out for delivery', 'out_for_delivery'],\n  ['undeliver', 'failed'],\n  ['return', 'failed'],\n  ['exception', 'failed'],\n  ['terminat', 'failed'],\n  ['cancel', 'failed'],\n  ['lost', 'failed'],\n  ['damage', 'failed'],\n  ['delivered', 'delivered'],\n  ['received at warehouse', 'picked_up'],\n  ['picked up', 'picked_up'],\n  ['in transit', 'in_transit'],\n];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook1', 'Normalize: Manual1', 'Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\n// ===== تحويل الحالة =====\nlet raw = input.raw_status;\nif (raw && typeof raw === 'object') raw = raw.code ?? raw.value ?? '';\nconst rawStr = String(raw ?? '').trim();\nconst rawText = String(input.raw_status_text ?? '').trim();\nconst carrierStatusLabel = rawText && rawStr !== rawText ? `${rawStr} (${rawText})` : rawStr;\n\nlet status = null;\nif (/^\\d+$/.test(rawStr)) {\n  status = CODE_MAP[Number(rawStr)] || null;\n} else if (rawStr) {\n  const text = rawStr.toLowerCase().replace(/[_-]/g, ' ');\n  const hit = TEXT_MAP.find(([needle]) => text.includes(needle));\n  status = hit ? hit[1] : null;\n}\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: 'bosta',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: carrierStatusLabel,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
+      }
+    },
+    {
+      "id": "eda16191-3198-4939-904d-639bde438bb3",
+      "name": "Route by Carrier1",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        1120
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rc-bosta",
+                    "leftValue": "={{ String($json.carrier || '').trim().toLowerCase() }}",
+                    "rightValue": "bosta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bosta"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "manual"
+        }
+      }
+    },
+    {
+      "id": "ba4925e0-2757-4e5c-969d-fa824458e282",
+      "name": "Get Order from Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": false,
+      "retryOnFail": true,
+      "waitBetweenTries": 2002,
+      "position": [
+        1360,
+        1120
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
+          "mode": "list",
+          "cachedResultName": "Shoe Store Database - reviewed",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Shipments",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "tracking_number",
+              "lookupValue": "={{ $json.tracking_number }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dawjxk1WcDheKNDY",
+          "name": "Google Sheets account"
+        }
+      }
     }
   ],
   "connections": {
-    "Shipping Webhook": {
+    "Shopify Status Gate": {
       "main": [
         [
           {
-            "node": "Normalize: Manual",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Normalize: Manual": {
-      "main": [
-        [
-          {
-            "node": "Get Order from Sheet",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Bosta Webhook": {
-      "main": [
-        [
-          {
-            "node": "Normalize: Bosta Webhook",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Normalize: Bosta Webhook": {
-      "main": [
-        [
-          {
-            "node": "Get Order from Sheet",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Unknown Status Only": {
-      "main": [
-        [
-          {
-            "node": "Log Unknown Carrier Status",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Order from Sheet": {
-      "main": [
-        [
-          {
-            "node": "Route by Carrier",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Route by Carrier": {
-      "main": [
-        [
-          {
-            "node": "Bosta Status Adapter",
+            "node": "Shopify: Load Order & Fulfillment Orders",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Generic Status Adapter",
+            "node": "Update Order Status1",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Bosta Status Adapter": {
+    "Shopify: Load Order & Fulfillment Orders": {
       "main": [
         [
           {
-            "node": "Status Changed?",
+            "node": "Prepare Shopify Fulfillment",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Generic Status Adapter": {
+    "Prepare Shopify Fulfillment": {
       "main": [
         [
           {
-            "node": "Status Changed?",
+            "node": "Shopify: Create Fulfillment?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Status Changed?": {
+    "Shopify: Create Fulfillment?": {
       "main": [
         [
           {
-            "node": "Build Message",
+            "node": "Shopify: Create Fulfillment",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Unknown Status Only",
+            "node": "Prepare Shopify Delivery Event",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build Message": {
+    "Shopify: Create Fulfillment": {
       "main": [
         [
           {
-            "node": "Skip Generic Email?",
+            "node": "Prepare Shopify Delivery Event",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip Generic Email?": {
+    "Prepare Shopify Delivery Event": {
       "main": [
         [
           {
-            "node": "Update Order Status",
+            "node": "Shopify: Record Delivery Event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify: Record Delivery Event?": {
+      "main": [
+        [
+          {
+            "node": "Shopify: Record Delivery Event",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Send Tracking Notification",
+            "node": "Shopify: Mark Paid?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send Tracking Notification": {
+    "Shopify: Record Delivery Event": {
       "main": [
         [
           {
-            "node": "Update Order Status",
+            "node": "Validate Shopify Delivery Event",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Update Order Status": {
+    "Validate Shopify Delivery Event": {
       "main": [
         [
           {
-            "node": "Route by Status",
+            "node": "Shopify: Mark Paid?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Route by Status": {
+    "Shopify: Mark Paid?": {
       "main": [
         [
           {
-            "node": "Wait Before Survey",
+            "node": "Shopify: Mark Order as Paid",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Send OFD Customer Message",
+            "node": "Update Order Status1",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Wait Before Survey": {
+    "Shopify: Mark Order as Paid": {
       "main": [
         [
           {
-            "node": "Send Survey",
+            "node": "Validate Shopify Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Shopify Payment": {
+      "main": [
+        [
+          {
+            "node": "Update Order Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shipping Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Normalize: Manual1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize: Manual1": {
+      "main": [
+        [
+          {
+            "node": "Get Order from Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bosta Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Normalize: Bosta Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize: Bosta Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Get Order from Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unknown Status Only1": {
+      "main": [
+        [
+          {
+            "node": "Log Unknown Carrier Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Message1": {
+      "main": [
+        [
+          {
+            "node": "Skip Generic Email?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Generic Email?1": {
+      "main": [
+        [
+          {
+            "node": "Shopify Status Gate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Tracking Notification1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Tracking Notification1": {
+      "main": [
+        [
+          {
+            "node": "Shopify Status Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Order Status1": {
+      "main": [
+        [
+          {
+            "node": "Route by Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Status1": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Survey1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send OFD Customer Message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Survey1": {
+      "main": [
+        [
+          {
+            "node": "Send Survey1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status Changed?1": {
+      "main": [
+        [
+          {
+            "node": "Build Message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unknown Status Only1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generic Status Adapter1": {
+      "main": [
+        [
+          {
+            "node": "Status Changed?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bosta Status Adapter1": {
+      "main": [
+        [
+          {
+            "node": "Status Changed?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Carrier1": {
+      "main": [
+        [
+          {
+            "node": "Bosta Status Adapter1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generic Status Adapter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Order from Sheet1": {
+      "main": [
+        [
+          {
+            "node": "Route by Carrier1",
             "type": "main",
             "index": 0
           }
@@ -938,42 +1402,7 @@
       ]
     }
   },
-  "nodeGroups": [
-    {
-      "id": "e2ed4039-2f12-441a-a8ff-5131661eec24",
-      "name": "Carrier Adapter",
-      "nodeIds": [
-        "fb78e3f8-82a0-4026-a7f9-3420beb4d3e2",
-        "b1e8d2c4-4acb-49df-97d6-ff5814f9d25e",
-        "5853568c-31e4-4272-952a-c57423c5360c",
-        "937b0f3a-ece5-4272-91b4-f40154e2ec45",
-        "671f5bf6-c7f5-476d-8272-a2706fd8be66"
-      ],
-      "description": "Look up the order, route by carrier, map carrier status to the unified statuses, drop unchanged/unknown."
-    },
-    {
-      "id": "36f847e3-2ba4-45ee-b290-95207c31c5cb",
-      "name": "Notify & Update",
-      "nodeIds": [
-        "e6ae4a9f-7c0f-4855-bef0-0f357ef19cc4",
-        "eae399e4-eaf6-43d6-8add-2fe38919cf53",
-        "567e7475-8bef-448d-9c14-d4fc3dcaac98",
-        "aa39dcf6-903b-48d9-9e0a-d583189171c6"
-      ],
-      "description": "Build the customer message, send the generic email (skipped for out_for_delivery), update the sheet."
-    },
-    {
-      "id": "af2edb5f-f798-4ae2-b770-fc21da521d8f",
-      "name": "After Status",
-      "nodeIds": [
-        "960e64db-82ed-4729-b76b-b18b16b17f4e",
-        "de56b45c-ebe3-416e-a83d-2b1b530d0e69",
-        "8dbf19da-6004-4276-bf8a-dd0452bc7c50",
-        "225744fe-3651-4722-9bf1-4d2f846ff8b4"
-      ],
-      "description": "Delivered -> wait -> survey; out_for_delivery -> dedicated customer message."
-    }
-  ],
+  "nodeGroups": [],
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
@@ -982,7 +1411,7 @@
   },
   "staticData": null,
   "pinData": {
-    "Shipping Webhook": [
+    "Shipping Webhook1": [
       {
         "json": {
           "headers": {
@@ -996,18 +1425,56 @@
           "params": {},
           "query": {},
           "body": {
-            "order_id": "ORD-1025",
+            "order_id": "1033",
             "status": "delivered",
-            "tracking_number": "TRK-2025",
+            "tracking_number": "BST-2026-1033",
             "location": "Cairo"
           },
           "webhookUrl": "http://localhost:5678/webhook-test/shipping-tracking",
           "executionMode": "test"
         }
       }
+    ],
+    "Bosta Webhook1": [
+      {
+        "json": {
+          "headers": {
+            "host": "18.212.161.38.sslip.io",
+            "x-real-ip": "18.212.161.38",
+            "x-forwarded-for": "18.212.161.38",
+            "x-forwarded-proto": "https",
+            "connection": "upgrade",
+            "content-length": "162",
+            "accept": "application/json,text/html,application/xhtml+xml,application/xml,text/*;q=0.9, image/*;q=0.8, */*;q=0.7",
+            "content-type": "application/json",
+            "apikey": "EvoApiSecret_2026_Key",
+            "user-agent": "n8n",
+            "accept-encoding": "gzip, compress, deflate, br"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "trackingNumber": "BST-2026-1034",
+            "orderId": "#1034",
+            "state": {
+              "code": 45,
+              "value": "delivered"
+            },
+            "zone": "Customer Address",
+            "timestamp": "2026-12-05T08:55:35.983-05:00"
+          },
+          "webhookUrl": "https://18.212.161.38.sslip.io/webhook/bosta-webhook",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
     ]
   },
-  "meta": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
   "tags": [],
   "shared": [
     {
@@ -1029,989 +1496,6 @@
       "updatedAt": "2026-11-30T17:56:20.669Z"
     }
   ],
-  "activeVersion": {
-    "versionId": "af33dd5e-7b86-431b-a42f-0d8770fe125a",
-    "workflowId": "4z6jCYuhSQH9dVGC",
-    "nodes": [
-      {
-        "id": "994eb29a-7212-46dd-afc1-c35846f1ec2d",
-        "name": "Sticky Note2",
-        "type": "n8n-nodes-base.stickyNote",
-        "typeVersion": 1,
-        "position": [
-          -576,
-          -208
-        ],
-        "parameters": {
-          "content": "TRACKING",
-          "height": 848,
-          "width": 3888,
-          "color": "#3D7B3E"
-        }
-      },
-      {
-        "id": "c290e0aa-0cd9-4f72-9f7b-eda8faf1d837",
-        "name": "Shipping Webhook",
-        "webhookId": "shipping-tracking-4",
-        "type": "n8n-nodes-base.webhook",
-        "typeVersion": 2,
-        "position": [
-          -176,
-          160
-        ],
-        "parameters": {
-          "httpMethod": "POST",
-          "path": "shipping-tracking",
-          "options": {}
-        }
-      },
-      {
-        "id": "d4038054-0177-4417-86b4-1cd84dab7380",
-        "name": "Normalize: Manual",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          0,
-          160
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "id": "nm-source",
-                "name": "source",
-                "value": "manual",
-                "type": "string"
-              },
-              {
-                "id": "nm-carrier",
-                "name": "carrier",
-                "value": "manual",
-                "type": "string"
-              },
-              {
-                "id": "nm-tracking",
-                "name": "tracking_number",
-                "value": "={{ $json.body.tracking_number }}",
-                "type": "string"
-              },
-              {
-                "id": "nm-order",
-                "name": "order_id",
-                "value": "={{ $json.body.order_id }}",
-                "type": "string"
-              },
-              {
-                "id": "nm-status",
-                "name": "raw_status",
-                "value": "={{ $json.body.status }}",
-                "type": "string"
-              },
-              {
-                "id": "nm-location",
-                "name": "location",
-                "value": "={{ $json.body.location }}",
-                "type": "string"
-              },
-              {
-                "id": "nm-email",
-                "name": "email",
-                "value": "={{ $json.body.email }}",
-                "type": "string"
-              }
-            ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "23580a2c-d1f1-4331-82b6-a4265da1083c",
-        "name": "Bosta Webhook",
-        "webhookId": "6dc81fd6-2ff3-4696-b4dd-dca8ac9375ab",
-        "type": "n8n-nodes-base.webhook",
-        "typeVersion": 2,
-        "position": [
-          -176,
-          -16
-        ],
-        "parameters": {
-          "httpMethod": "POST",
-          "path": "bosta-webhook",
-          "authentication": "headerAuth",
-          "options": {}
-        },
-        "credentials": {
-          "httpHeaderAuth": {
-            "id": "me4N24DDG6OonCrd",
-            "name": "Header Auth account"
-          }
-        }
-      },
-      {
-        "id": "dee5de5e-be09-4467-a518-783868a8a2c4",
-        "name": "Normalize: Bosta Webhook",
-        "type": "n8n-nodes-base.set",
-        "typeVersion": 3.4,
-        "position": [
-          0,
-          -16
-        ],
-        "parameters": {
-          "assignments": {
-            "assignments": [
-              {
-                "id": "nbw-source",
-                "name": "source",
-                "value": "bosta_webhook",
-                "type": "string"
-              },
-              {
-                "id": "nbw-carrier",
-                "name": "carrier",
-                "value": "bosta",
-                "type": "string"
-              },
-              {
-                "id": "nbw-tracking",
-                "name": "tracking_number",
-                "value": "={{ $json.body.trackingNumber || $json.body.tracking_number }}",
-                "type": "string"
-              },
-              {
-                "id": "nbw-status",
-                "name": "raw_status",
-                "value": "={{ $json.body.state?.code ?? $json.body.state?.value ?? $json.body.state ?? $json.body.status ?? '' }}",
-                "type": "string"
-              },
-              {
-                "id": "nbw-location",
-                "name": "location",
-                "value": "",
-                "type": "string"
-              },
-              {
-                "id": "nbw-order",
-                "name": "order_id",
-                "value": "",
-                "type": "string"
-              },
-              {
-                "id": "nbw-email",
-                "name": "email",
-                "value": "",
-                "type": "string"
-              }
-            ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "606103fc-e534-4b08-b0b2-ccd15376de2e",
-        "name": "Unknown Status Only",
-        "type": "n8n-nodes-base.filter",
-        "typeVersion": 2.2,
-        "position": [
-          1168,
-          464
-        ],
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "strict",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "id": "us-status-empty",
-                "leftValue": "={{ $json.status ? 'known' : '' }}",
-                "rightValue": "",
-                "operator": {
-                  "type": "string",
-                  "operation": "empty",
-                  "singleValue": true
-                }
-              },
-              {
-                "id": "us-raw-present",
-                "leftValue": "={{ String($json.carrier_status || '').trim() }}",
-                "rightValue": "",
-                "operator": {
-                  "type": "string",
-                  "operation": "notEmpty",
-                  "singleValue": true
-                }
-              },
-              {
-                "id": "us-order-present",
-                "leftValue": "={{ String($json.order_id || '').trim() }}",
-                "rightValue": "",
-                "operator": {
-                  "type": "string",
-                  "operation": "notEmpty",
-                  "singleValue": true
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "f7777b5f-8ea8-4bf0-9835-ba226ca824c6",
-        "name": "Log Unknown Carrier Status",
-        "type": "n8n-nodes-base.googleSheets",
-        "typeVersion": 4.5,
-        "retryOnFail": true,
-        "maxTries": 3,
-        "waitBetweenTries": 2000,
-        "position": [
-          1376,
-          464
-        ],
-        "parameters": {
-          "operation": "update",
-          "documentId": {
-            "__rl": true,
-            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
-            "mode": "id",
-            "cachedResultName": "Shoe Store Database - reviewed"
-          },
-          "sheetName": {
-            "__rl": true,
-            "value": "623875150",
-            "mode": "list",
-            "cachedResultName": "Order"
-          },
-          "columns": {
-            "mappingMode": "defineBelow",
-            "value": {
-              "Order_ID": "={{ $json.order_id }}",
-              "Notes": "={{ 'Unknown carrier status: ' + $json.carrier_status + ' at ' + $now.toFormat('yyyy-MM-dd HH:mm:ss') }}"
-            },
-            "matchingColumns": [
-              "Order_ID"
-            ],
-            "schema": [
-              {
-                "id": "Order_ID",
-                "displayName": "Order_ID",
-                "required": false,
-                "defaultMatch": true,
-                "display": true,
-                "type": "string",
-                "canBeUsedToMatch": true,
-                "removed": false
-              },
-              {
-                "id": "Notes",
-                "displayName": "Notes",
-                "required": false,
-                "defaultMatch": false,
-                "display": true,
-                "type": "string",
-                "canBeUsedToMatch": true,
-                "removed": false
-              }
-            ]
-          },
-          "options": {}
-        },
-        "credentials": {
-          "googleSheetsOAuth2Api": {
-            "id": "dawjxk1WcDheKNDY",
-            "name": "Google Sheets account"
-          }
-        }
-      },
-      {
-        "id": "fb78e3f8-82a0-4026-a7f9-3420beb4d3e2",
-        "name": "Get Order from Sheet",
-        "type": "n8n-nodes-base.googleSheets",
-        "typeVersion": 4.5,
-        "alwaysOutputData": false,
-        "retryOnFail": true,
-        "waitBetweenTries": 2002,
-        "position": [
-          288,
-          80
-        ],
-        "parameters": {
-          "documentId": {
-            "__rl": true,
-            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
-            "mode": "list",
-            "cachedResultName": "Shoe Store Database - reviewed",
-            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4/edit?usp=drivesdk"
-          },
-          "sheetName": {
-            "__rl": true,
-            "value": "Shipments",
-            "mode": "name"
-          },
-          "filtersUI": {
-            "values": [
-              {
-                "lookupColumn": "tracking_number",
-                "lookupValue": "={{ $json.tracking_number }}"
-              }
-            ]
-          },
-          "options": {}
-        },
-        "credentials": {
-          "googleSheetsOAuth2Api": {
-            "id": "dawjxk1WcDheKNDY",
-            "name": "Google Sheets account"
-          }
-        }
-      },
-      {
-        "id": "b1e8d2c4-4acb-49df-97d6-ff5814f9d25e",
-        "name": "Route by Carrier",
-        "type": "n8n-nodes-base.switch",
-        "typeVersion": 3.2,
-        "position": [
-          496,
-          80
-        ],
-        "parameters": {
-          "rules": {
-            "values": [
-              {
-                "conditions": {
-                  "options": {
-                    "caseSensitive": true,
-                    "leftValue": "",
-                    "typeValidation": "strict",
-                    "version": 2
-                  },
-                  "conditions": [
-                    {
-                      "id": "rc-bosta",
-                      "leftValue": "={{ String($json.carrier || '').trim().toLowerCase() }}",
-                      "rightValue": "bosta",
-                      "operator": {
-                        "type": "string",
-                        "operation": "equals"
-                      }
-                    }
-                  ],
-                  "combinator": "and"
-                },
-                "renameOutput": true,
-                "outputKey": "bosta"
-              }
-            ]
-          },
-          "options": {
-            "fallbackOutput": "extra",
-            "renameFallbackOutput": "manual"
-          }
-        }
-      },
-      {
-        "id": "5853568c-31e4-4272-952a-c57423c5360c",
-        "name": "Bosta Status Adapter",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          704,
-          -32
-        ],
-        "parameters": {
-          "mode": "runOnceForEachItem",
-          "jsCode": "// ===== جدول تحويل حالات Bosta =====\n// 10 و 20 مش في الجدول عن قصد: بيطلعوا null، فمفيش إشعار، وبيتسجّلوا في carrier_status\n// أي كود تاني مش موجود هنا بيتعامل بنفس الطريقة\nconst CODE_MAP = {\n  21: 'picked_up',        // Picked up\n  26: 'in_transit',\n  30: 'in_transit',       // In transit between hubs\n  41: 'out_for_delivery', // Out for delivery\n  45: 'delivered',        // ⚠️ مش مؤكد: جدول Bosta الرسمي بيقول 45 = Cleared from Customs\n  60: 'delivered',        // مؤكد من جدول Bosta الرسمي\n  46: 'failed',           // Returned to business\n  47: 'failed',           // Exception\n  48: 'failed',           // Terminated\n};\n\n// لو الحالة جت نص بدل رقم (الترتيب مهم: الأخص الأول)\nconst TEXT_MAP = [\n  ['out for delivery', 'out_for_delivery'],\n  ['undeliver', 'failed'],\n  ['return', 'failed'],\n  ['exception', 'failed'],\n  ['terminat', 'failed'],\n  ['cancel', 'failed'],\n  ['lost', 'failed'],\n  ['damage', 'failed'],\n  ['delivered', 'delivered'],\n  ['received at warehouse', 'picked_up'],\n  ['picked up', 'picked_up'],\n  ['in transit', 'in_transit'],\n];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\n// ===== تحويل الحالة =====\nlet raw = input.raw_status;\nif (raw && typeof raw === 'object') raw = raw.code ?? raw.value ?? '';\nconst rawStr = String(raw ?? '').trim();\n\nlet status = null;\nif (/^\\d+$/.test(rawStr)) {\n  status = CODE_MAP[Number(rawStr)] || null;\n} else if (rawStr) {\n  const text = rawStr.toLowerCase().replace(/[_-]/g, ' ');\n  const hit = TEXT_MAP.find(([needle]) => text.includes(needle));\n  status = hit ? hit[1] : null;\n}\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: 'bosta',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
-        }
-      },
-      {
-        "id": "937b0f3a-ece5-4272-91b4-f40154e2ec45",
-        "name": "Generic Status Adapter",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          704,
-          208
-        ],
-        "parameters": {
-          "mode": "runOnceForEachItem",
-          "jsCode": "// ===== الحالات الموحّدة المسموح بيها =====\nconst VALID = ['picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'failed'];\n\n// ===== البيانات اللي جاية من الـ Normalize node اللي اشتغل فعلاً =====\nconst SOURCES = ['Normalize: Bosta Webhook', 'Normalize: Bosta Poll', 'Normalize: Manual'];\nlet input = {};\nfor (const n of SOURCES) {\n  try {\n    if ($(n).isExecuted) {\n      try { input = $(n).item.json; } catch (e) { input = $(n).first().json; }\n      break;\n    }\n  } catch (e) { /* node مش موجود لسه */ }\n}\n\nconst sheet = $json; // صف الطلب من الشيت\n\n// دالة بتدوّر على عمود بالاسم بدون ما تهتم بحروف كبيرة/صغيرة أو مسافات\nconst findField = (obj, keyword) => {\n  const key = Object.keys(obj || {}).find(k =>\n    k.toLowerCase().replace(/[\\s_-]/g, '').includes(keyword)\n  );\n  return key && obj[key] !== undefined && obj[key] !== null ? String(obj[key]).trim() : '';\n};\n\nconst rawStr = String(input.raw_status ?? '').trim();\nconst normalized = rawStr.toLowerCase();\nconst status = VALID.includes(normalized) ? normalized : null;\n\nreturn {\n  json: {\n    source: input.source || '',\n    carrier: String(sheet.carrier || '').trim().toLowerCase() || 'manual',\n    order_id: findField(sheet, 'orderid') || input.order_id || '',\n    tracking_number: String(sheet.tracking_number || input.tracking_number || '').trim(),\n    zone: findField(sheet, 'zone') || input.zone || '',\n    status: status,\n    carrier_status: rawStr,\n    location: input.location || '',\n    customer_name: findField(sheet, 'name') || 'عميلنا العزيز',\n    email: findField(sheet, 'mail') || input.email || '',\n    phone: findField(sheet, 'phone') || '',\n    previous_status: String(sheet.status || '').trim().toLowerCase(),\n  }\n};"
-        }
-      },
-      {
-        "id": "671f5bf6-c7f5-476d-8272-a2706fd8be66",
-        "name": "Status Changed?",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.2,
-        "position": [
-          928,
-          96
-        ],
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "strict",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "id": "sc-changed",
-                "leftValue": "={{ !!$json.status && $json.status !== $json.previous_status }}",
-                "rightValue": "",
-                "operator": {
-                  "type": "boolean",
-                  "operation": "true",
-                  "singleValue": true
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "e6ae4a9f-7c0f-4855-bef0-0f357ef19cc4",
-        "name": "Build Message",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          1360,
-          0
-        ],
-        "parameters": {
-          "mode": "runOnceForEachItem",
-          "jsCode": "// البيانات جاية جاهزة من الـ adapter (شكل موحّد لكل شركات الشحن)\nconst d = $json;\n\nconst name = d.customer_name || 'عميلنا العزيز';\nconst orderId = d.order_id || '';\nconst tracking = d.tracking_number || '';\nconst status = String(d.status || '').toLowerCase();\nconst where = d.location || d.zone || '';\n\nconst messages = {\n  picked_up: `أهلاً ${name} 👋\nطلبك رقم ${orderId} اتسلم لشركة الشحن وفي الطريق ليك.\nرقم التتبع: ${tracking}`,\n\n  in_transit: `أهلاً ${name}\nطلبك رقم ${orderId} في الطريق${where ? ' (حالياً في ' + where + ')' : ''}.\nرقم التتبع: ${tracking}`,\n\n  out_for_delivery: `أهلاً ${name} 🚚\nطلبك رقم ${orderId} خرج للتسليم النهاردة، من فضلك كون جاهز لاستلامه.`,\n\n  delivered: `أهلاً ${name} 🎉\nطلبك رقم ${orderId} اتسلم بنجاح. نتمنى المنتج يعجبك!`,\n\n  failed: `أهلاً ${name}\nحصلت مشكلة في تسليم طلبك رقم ${orderId}. هنتواصل معاك قريب لترتيب موعد جديد.`\n};\n\nreturn {\n  json: {\n    ...d,\n    customer_name: name,\n    status: status,\n    message:\n      messages[status] ||\n      `تحديث على طلبك رقم ${orderId}: ${status || 'حالة غير محددة'}`,\n    isDelivered: status === 'delivered',\n    // الـ out_for_delivery ليه رسالة مخصّصة لوحدها، فالإيميل العام ميتبعتش\n    skipGeneric: status === 'out_for_delivery'\n  }\n};"
-        }
-      },
-      {
-        "id": "eae399e4-eaf6-43d6-8add-2fe38919cf53",
-        "name": "Skip Generic Email?",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.2,
-        "position": [
-          1600,
-          0
-        ],
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "strict",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "id": "sg-skip",
-                "leftValue": "={{ $json.skipGeneric === true }}",
-                "rightValue": "",
-                "operator": {
-                  "type": "boolean",
-                  "operation": "true",
-                  "singleValue": true
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "567e7475-8bef-448d-9c14-d4fc3dcaac98",
-        "name": "Send Tracking Notification",
-        "webhookId": "cd5036bc-332e-4c23-a32f-2e69bc68e170",
-        "type": "n8n-nodes-evolution-api-english.evolutionApi",
-        "typeVersion": 1,
-        "retryOnFail": true,
-        "maxTries": 3,
-        "waitBetweenTries": 2000,
-        "onError": "continueRegularOutput",
-        "position": [
-          1856,
-          224
-        ],
-        "parameters": {
-          "resource": "messages-api",
-          "instanceName": "AUTO",
-          "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
-          "messageText": "={{ $json.message }}",
-          "options_message": {}
-        },
-        "credentials": {
-          "evolutionApi": {
-            "id": "NhDRBWzYdvdCt5BD",
-            "name": "Evolution account"
-          }
-        }
-      },
-      {
-        "id": "aa39dcf6-903b-48d9-9e0a-d583189171c6",
-        "name": "Update Order Status",
-        "type": "n8n-nodes-base.googleSheets",
-        "typeVersion": 4.5,
-        "retryOnFail": true,
-        "maxTries": 3,
-        "waitBetweenTries": 2000,
-        "position": [
-          2112,
-          -16
-        ],
-        "parameters": {
-          "operation": "update",
-          "documentId": {
-            "__rl": true,
-            "value": "1CcKC6Qg_ODVIPQWSkHg_v6XGHcpHycNCbUAYpbFx4w4",
-            "mode": "id",
-            "cachedResultName": "Shoe Store Database - reviewed"
-          },
-          "sheetName": {
-            "__rl": true,
-            "value": "623875150",
-            "mode": "list",
-            "cachedResultName": "Order"
-          },
-          "columns": {
-            "mappingMode": "defineBelow",
-            "value": {
-              "Order_ID": "={{ $('Build Message').item.json.order_id }}",
-              "Order_Status": "={{ $('Build Message').item.json.status }}"
-            },
-            "matchingColumns": [
-              "Order_ID"
-            ],
-            "schema": [
-              {
-                "id": "Order_ID",
-                "displayName": "Order_ID",
-                "required": false,
-                "defaultMatch": true,
-                "display": true,
-                "type": "string",
-                "canBeUsedToMatch": true,
-                "removed": false
-              },
-              {
-                "id": "Order_Status",
-                "displayName": "Order_Status",
-                "required": false,
-                "defaultMatch": false,
-                "display": true,
-                "type": "string",
-                "canBeUsedToMatch": true,
-                "removed": false
-              }
-            ]
-          },
-          "options": {}
-        },
-        "credentials": {
-          "googleSheetsOAuth2Api": {
-            "id": "dawjxk1WcDheKNDY",
-            "name": "Google Sheets account"
-          }
-        }
-      },
-      {
-        "id": "960e64db-82ed-4729-b76b-b18b16b17f4e",
-        "name": "Route by Status",
-        "type": "n8n-nodes-base.switch",
-        "typeVersion": 3.2,
-        "position": [
-          2544,
-          80
-        ],
-        "parameters": {
-          "rules": {
-            "values": [
-              {
-                "conditions": {
-                  "options": {
-                    "caseSensitive": true,
-                    "leftValue": "",
-                    "typeValidation": "strict",
-                    "version": 2
-                  },
-                  "conditions": [
-                    {
-                      "id": "rs-delivered",
-                      "leftValue": "={{ $('Build Message').item.json.status }}",
-                      "rightValue": "delivered",
-                      "operator": {
-                        "type": "string",
-                        "operation": "equals"
-                      }
-                    }
-                  ],
-                  "combinator": "and"
-                },
-                "renameOutput": true,
-                "outputKey": "delivered"
-              },
-              {
-                "conditions": {
-                  "options": {
-                    "caseSensitive": true,
-                    "leftValue": "",
-                    "typeValidation": "strict",
-                    "version": 2
-                  },
-                  "conditions": [
-                    {
-                      "id": "rs-ofd",
-                      "leftValue": "={{ $('Build Message').item.json.status }}",
-                      "rightValue": "out_for_delivery",
-                      "operator": {
-                        "type": "string",
-                        "operation": "equals"
-                      }
-                    }
-                  ],
-                  "combinator": "and"
-                },
-                "renameOutput": true,
-                "outputKey": "out_for_delivery"
-              }
-            ]
-          },
-          "options": {}
-        }
-      },
-      {
-        "id": "de56b45c-ebe3-416e-a83d-2b1b530d0e69",
-        "name": "Wait Before Survey",
-        "webhookId": "wait-survey-4",
-        "type": "n8n-nodes-base.wait",
-        "typeVersion": 1.1,
-        "position": [
-          2736,
-          -48
-        ],
-        "parameters": {
-          "amount": 2
-        }
-      },
-      {
-        "id": "8dbf19da-6004-4276-bf8a-dd0452bc7c50",
-        "name": "Send Survey",
-        "webhookId": "4ff94051-b871-4d9d-81d2-092fe1261a75",
-        "type": "n8n-nodes-evolution-api-english.evolutionApi",
-        "typeVersion": 1,
-        "retryOnFail": true,
-        "waitBetweenTries": 2000,
-        "onError": "continueRegularOutput",
-        "position": [
-          2960,
-          -48
-        ],
-        "parameters": {
-          "resource": "messages-api",
-          "instanceName": "AUTO",
-          "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
-          "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }}،\n\nشكراً لتسوقك معانا! ممكن تقيّم تجربتك مع الطلب رقم {{ $('Build Message').item.json.order_id }}؟\nhttps://docs.google.com/forms/d/e/1FAIpQLScNfRMC7sNiNBbF4maJGv3mSxW3yP3G0CJuTjqG9cgdqd_rZQ/viewform",
-          "options_message": {}
-        },
-        "credentials": {
-          "evolutionApi": {
-            "id": "NhDRBWzYdvdCt5BD",
-            "name": "Evolution account"
-          }
-        }
-      },
-      {
-        "id": "225744fe-3651-4722-9bf1-4d2f846ff8b4",
-        "name": "Send OFD Customer Message",
-        "webhookId": "e437d5fc-0088-45eb-bb21-3c6cadc399c6",
-        "type": "n8n-nodes-evolution-api-english.evolutionApi",
-        "typeVersion": 1,
-        "retryOnFail": true,
-        "maxTries": 3,
-        "waitBetweenTries": 2000,
-        "onError": "continueRegularOutput",
-        "position": [
-          2784,
-          192
-        ],
-        "parameters": {
-          "resource": "messages-api",
-          "instanceName": "AUTO",
-          "remoteJid": "={{ (() => { const d = String(($('Get Order from Sheet').item.json.phone || $('Get Order from Sheet').item.json.Phone) || '').replace(/[^0-9]/g, ''); if (!d) return ''; if (d.startsWith('01') && d.length === 11) return '+2' + d; if (/^1[0125][0-9]{8}$/.test(d)) return '+20' + d; if (d.startsWith('201') && d.length === 12) return '+' + d; return '+' + d; })() }}",
-          "messageText": "=أهلاً {{ $('Build Message').item.json.customer_name }} 🚚\n\nطلبك رقم {{ $('Build Message').item.json.order_id }} خرج مع المندوب وهيوصلك النهاردة.\nرقم التتبع: {{ $('Build Message').item.json.tracking_number }}",
-          "options_message": {}
-        },
-        "credentials": {
-          "evolutionApi": {
-            "id": "NhDRBWzYdvdCt5BD",
-            "name": "Evolution account"
-          }
-        }
-      }
-    ],
-    "connections": {
-      "Shipping Webhook": {
-        "main": [
-          [
-            {
-              "node": "Normalize: Manual",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Normalize: Manual": {
-        "main": [
-          [
-            {
-              "node": "Get Order from Sheet",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Bosta Webhook": {
-        "main": [
-          [
-            {
-              "node": "Normalize: Bosta Webhook",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Normalize: Bosta Webhook": {
-        "main": [
-          [
-            {
-              "node": "Get Order from Sheet",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Unknown Status Only": {
-        "main": [
-          [
-            {
-              "node": "Log Unknown Carrier Status",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Get Order from Sheet": {
-        "main": [
-          [
-            {
-              "node": "Route by Carrier",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Route by Carrier": {
-        "main": [
-          [
-            {
-              "node": "Bosta Status Adapter",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Generic Status Adapter",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Bosta Status Adapter": {
-        "main": [
-          [
-            {
-              "node": "Status Changed?",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Generic Status Adapter": {
-        "main": [
-          [
-            {
-              "node": "Status Changed?",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Status Changed?": {
-        "main": [
-          [
-            {
-              "node": "Build Message",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Unknown Status Only",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Build Message": {
-        "main": [
-          [
-            {
-              "node": "Skip Generic Email?",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Skip Generic Email?": {
-        "main": [
-          [
-            {
-              "node": "Update Order Status",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Send Tracking Notification",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Send Tracking Notification": {
-        "main": [
-          [
-            {
-              "node": "Update Order Status",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Update Order Status": {
-        "main": [
-          [
-            {
-              "node": "Route by Status",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Route by Status": {
-        "main": [
-          [
-            {
-              "node": "Wait Before Survey",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "Send OFD Customer Message",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "Wait Before Survey": {
-        "main": [
-          [
-            {
-              "node": "Send Survey",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      }
-    },
-    "nodeGroups": [
-      {
-        "id": "e2ed4039-2f12-441a-a8ff-5131661eec24",
-        "name": "Carrier Adapter",
-        "nodeIds": [
-          "fb78e3f8-82a0-4026-a7f9-3420beb4d3e2",
-          "b1e8d2c4-4acb-49df-97d6-ff5814f9d25e",
-          "5853568c-31e4-4272-952a-c57423c5360c",
-          "937b0f3a-ece5-4272-91b4-f40154e2ec45",
-          "671f5bf6-c7f5-476d-8272-a2706fd8be66"
-        ],
-        "description": "Look up the order, route by carrier, map carrier status to the unified statuses, drop unchanged/unknown."
-      },
-      {
-        "id": "36f847e3-2ba4-45ee-b290-95207c31c5cb",
-        "name": "Notify & Update",
-        "nodeIds": [
-          "e6ae4a9f-7c0f-4855-bef0-0f357ef19cc4",
-          "eae399e4-eaf6-43d6-8add-2fe38919cf53",
-          "567e7475-8bef-448d-9c14-d4fc3dcaac98",
-          "aa39dcf6-903b-48d9-9e0a-d583189171c6"
-        ],
-        "description": "Build the customer message, send the generic email (skipped for out_for_delivery), update the sheet."
-      },
-      {
-        "id": "af2edb5f-f798-4ae2-b770-fc21da521d8f",
-        "name": "After Status",
-        "nodeIds": [
-          "960e64db-82ed-4729-b76b-b18b16b17f4e",
-          "de56b45c-ebe3-416e-a83d-2b1b530d0e69",
-          "8dbf19da-6004-4276-bf8a-dd0452bc7c50",
-          "225744fe-3651-4722-9bf1-4d2f846ff8b4"
-        ],
-        "description": "Delivered -> wait -> survey; out_for_delivery -> dedicated customer message."
-      }
-    ],
-    "authors": "Ahmed Hamed",
-    "name": null,
-    "description": null,
-    "autosaved": false,
-    "createdAt": "2026-12-03T14:21:55.967Z",
-    "updatedAt": "2026-12-03T14:21:55.967Z",
-    "workflowPublishHistory": [
-      {
-        "id": 1238,
-        "workflowId": "4z6jCYuhSQH9dVGC",
-        "versionId": "af33dd5e-7b86-431b-a42f-0d8770fe125a",
-        "event": "activated",
-        "userId": "a6a09175-2c7a-4fc7-a950-df5ae99eb460",
-        "createdAt": "2026-12-03T14:21:56.694Z"
-      }
-    ]
-  },
   "parentFolder": {
     "id": "ahju6qKGMENTssDl",
     "name": "Project collection",

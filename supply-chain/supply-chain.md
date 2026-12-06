@@ -16,8 +16,8 @@
 | **Workflow ID** | `r8frdiuIBQ0ABnZM` |
 | **Status** | Active (`active: true`) |
 | **Created At** | `2026-11-30T18:06:47.480Z` |
-| **Updated At** | `2026-11-30T18:10:11.271Z` |
-| **Total Nodes** | 39 (37 functional, 2 sticky notes, 0 disabled) |
+| **Updated At** | `2026-12-04T12:19:49.567Z` |
+| **Total Nodes** | 37 (35 functional, 2 sticky notes, 0 disabled) |
 | **Execution Order** | `v1` (`binaryMode: separate`, `availableInMCP: true`) |
 | **Triggers (3)** | `Every Day 9 AM` (`scheduleTrigger`), `SC: Telegram Trigger` (`telegramTrigger`), `On Workflow Error` |
 | **AI / OCR Nodes** | `SC: OCR Gemini Vision` (`@n8n/n8n-nodes-langchain.googleGemini` image analyze) |

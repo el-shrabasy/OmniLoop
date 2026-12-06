@@ -20,7 +20,7 @@
 | **Triggers (1)** | `On Any Workflow Error` (`n8n-nodes-base.errorTrigger`) |
 | **Integrations & Credentials** | `googleSheetsOAuth2Api` (`Google Sheets account`), `telegramApi` (`Telegram account`) |
 | **Data Stores** | Google Sheets: `Shoe Store Database - reviewed` (`Errors` tab) |
-| **Protected Workflows (7)** | `Tracking flow`, `Chat agents`, `Returned`, `shipping company`, `Shopify part`, `Confirmation & creating waybill`, `Supply chain` (all wired via `settings.errorWorkflow = "awUXnr14rarvgPJs"`) |
+| **Protected Workflows (7)** | `Tracking flow v2`, `Chat agents`, `Returned`, `shipping company`, `Shopify part`, `Confirmation & creating waybill`, `Supply chain` (all wired via `settings.errorWorkflow = "awUXnr14rarvgPJs"`) |
 
 ---
 

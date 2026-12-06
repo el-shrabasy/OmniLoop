@@ -16,8 +16,8 @@
 | **Workflow ID** | `8cKrwNihwIvDlgjj` |
 | **Status** | Active (`active: true`) |
 | **Created At** | `2026-11-30T17:57:54.127Z` |
-| **Updated At** | `2026-11-30T19:48:24.233Z` |
-| **Total Nodes** | 20 (18 functional, 2 sticky notes, 0 disabled) |
+| **Updated At** | `2026-12-04T12:24:20.338Z` |
+| **Total Nodes** | 18 (16 functional, 2 sticky notes, 0 disabled) |
 | **Execution Order** | `v1` (`binaryMode: separate`, `availableInMCP: true`) |
 | **Triggers (3)** | `When chat message received` ([Live OR Chat UI](https://18.212.161.38.sslip.io/webhook/58eed750-4b85-4102-b8bd-3166003bf594/chat)), `POST /webhook/chatbot`, `On Workflow Error` |
 | **AI Models** | `nvidia/nemotron-3-ultra-550b-a55b:free` (OR Agent), `openai/gpt-4o-mini` (Store Assistant) via OpenRouter |

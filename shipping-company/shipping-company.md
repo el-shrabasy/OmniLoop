@@ -16,8 +16,8 @@
 | **Workflow ID** | `ig4FAwYCz599Er8X` |
 | **Status** | Active (`active: true`) |
 | **Created At** | `2026-11-30T17:58:26.318Z` |
-| **Updated At** | `2026-11-30T18:03:28.577Z` |
-| **Total Nodes** | 16 (14 functional, 2 sticky notes, 0 disabled) |
+| **Updated At** | `2026-12-03T14:22:00.405Z` |
+| **Total Nodes** | 14 (12 functional, 2 sticky notes, 0 disabled) |
 | **Execution Order** | `v1` (`binaryMode: separate`, `availableInMCP: true`) |
 | **Triggers (4)** | `Manual Trigger`, `POST /webhook/simulate-tracking`, `POST /webhook/virtual-courier-bosta`, `On Workflow Error` |
 | **Integrations & Credentials** | `httpHeaderAuth` (`Header Auth account`), `evolutionApi` (`Evolution account`), `telegramApi` (`Telegram account`) |

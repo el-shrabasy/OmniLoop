@@ -16,8 +16,8 @@
 | **Workflow ID** | `qmbuj7w2PzzqXRUx` |
 | **Status** | Active (`active: true`) |
 | **Created At** | `2026-11-30T18:05:41.186Z` |
-| **Updated At** | `2026-12-02T21:31:41.461Z` |
-| **Total Nodes** | 33 (31 functional, 2 sticky notes, 0 disabled) |
+| **Updated At** | `2026-12-04T12:21:15.761Z` |
+| **Total Nodes** | 31 (29 functional, 2 sticky notes, 0 disabled) |
 | **Execution Order** | `v1` (`binaryMode: separate`, `availableInMCP: true`) |
 | **Triggers (3)** | `New Order In Sheet` (`googleSheetsTrigger`), `Evolution API Trigger` (WhatsApp reply webhook), `On Workflow Error` |
 | **Integrations & Credentials** | `googleSheetsTriggerOAuth2Api` (`Google Sheets Trigger account 2`), `googleSheetsOAuth2Api` (`Google Sheets account`), `evolutionApi` (`Evolution account`), `telegramApi` (`Crypto anal`, `habits`, `Telegram account`) |

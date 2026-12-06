@@ -16,8 +16,8 @@
 | **Workflow ID** | `kJ44fl198FpDxmnM` |
 | **Status** | Active (`active: true`) |
 | **Created At** | `2026-11-30T17:57:18.105Z` |
-| **Updated At** | `2026-11-30T18:02:16.420Z` |
-| **Total Nodes** | 21 (19 functional, 2 sticky notes, 0 disabled) |
+| **Updated At** | `2026-12-03T14:22:02.123Z` |
+| **Total Nodes** | 19 (17 functional, 2 sticky notes, 0 disabled) |
 | **Execution Order** | `v1` (`binaryMode: separate`, `availableInMCP: true`) |
 | **Triggers (3)** | `New Shopify Order1` (`shopifyTrigger`), `Google Sheets Trigger` (`Inventory` tab), `On Workflow Error` |
 | **Integrations & Credentials** | `shopifyOAuth2Api` (`Shopify account`), `googleSheetsOAuth2Api` (`Google Sheets account`), `googleSheetsTriggerOAuth2Api` (`Google Sheets Trigger account 2`), `telegramApi` (`habits`, `Telegram account`) |
